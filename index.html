@@ -697,10 +697,6 @@
     .pk details{margin-top:10px}.pk summary{cursor:pointer;font-weight:700;color:var(--a);font-size:13px}.pk-r{border-bottom:1px solid #eee;padding:8px 0}.pk-r small{display:block}.pk-r button{margin-top:4px;padding:3px 10px;font-size:12px}
     .pk>footer{display:flex;flex-wrap:wrap;gap:8px;padding:0 16px 14px}body.dlm .pk>footer button.p{background:var(--a);border-color:var(--a)}
     /* ===== Jawatankuasa ===== */
-    .ajk{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px}
-    .ajc{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:#fff;border-radius:16px;padding:14px 16px;border-left:5px solid var(--gd);box-shadow:0 8px 20px #6e0f221a}
-    .ajc>i{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:800;color:#fff;background:linear-gradient(135deg,#9b1c31,#e07a5f)}
-    .ajc>div{flex:1;min-width:140px}.ajc small{display:block;text-transform:uppercase;font-size:11px;font-weight:700;letter-spacing:.5px;color:#9b1c31}.ajc b{font-size:15px}.ajc>span{display:flex;gap:6px;width:100%;justify-content:flex-end}
     /* ===== Kad yuran ===== */
     .yrk{background:#fff;border:1px solid #f0d9dc;border-radius:20px;padding:16px;margin:0 0 16px;box-shadow:0 10px 26px #6e0f2217}
     .yrk>header{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.yrk>header h3{margin:0;color:#6e0f22;font-size:17px;letter-spacing:.04em}
@@ -719,6 +715,37 @@
     .rh .rlogo{width:86px;height:86px;object-fit:contain;display:block;margin:0 auto 4px}.rh .ralm{font-size:12px;color:#555;white-space:pre-line;margin:2px 0}
     /* ===== Latar 3D: bintang lapan berlapis ===== */
     .cb b{inset:0;border:1.5px solid var(--w,#d9a93a);background:linear-gradient(135deg,#ffffff1c,#ffffff05);box-shadow:0 0 14px color-mix(in srgb,var(--w,#d9a93a) 45%,transparent),inset 0 0 14px color-mix(in srgb,var(--w,#d9a93a) 30%,transparent)}
+
+    /* ===== Carta organisasi jawatankuasa ===== */
+    .co{--g:#b8860b;background:#fff;border:1px solid #ecd9a8;border-top:6px solid #7a0f22;border-radius:16px;box-shadow:0 10px 30px #5a0a1a1a;padding:26px 16px 30px;text-align:center}
+    .co header img{width:76px;height:76px;object-fit:contain}.co header h3{margin:10px 0 4px;font-size:22px;letter-spacing:2px;color:#4a0a14;line-height:1.35}
+    .co header p{margin:0 0 22px;font-size:13px;letter-spacing:1px;color:#8a6a2a;font-weight:600}
+    .co-t{display:flex;flex-wrap:wrap;justify-content:center;align-items:stretch}
+    .co-s{display:flex;justify-content:center;width:260px;max-width:100%;padding:0 6px;position:relative;box-sizing:border-box}
+    /* anak panah penghubung antara peringkat */
+    .co-t+.co-t{margin-top:38px;position:relative}
+    .co-t+.co-t::before{content:'';position:absolute;left:50%;top:-38px;height:30px;width:2px;margin-left:-1px;background:var(--g)}
+    .co-t+.co-t::after{content:'';position:absolute;left:50%;top:-9px;margin-left:-6px;border:6px solid transparent;border-top:9px solid var(--g);border-bottom:0}
+    .co-kad{width:100%;display:flex;flex-direction:column;align-items:center;gap:6px;background:linear-gradient(160deg,#8e1b2c,#5c0a18);color:#fff;border-radius:12px;border:1.5px solid #e2bd62;padding:14px 10px;box-shadow:0 6px 14px #5a0a1a33}
+    .co-kad i{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#f4c15a;color:#4a0a14;font-style:normal;font-weight:800;font-size:13px}
+    .co-kad small{font-size:11.5px;letter-spacing:1.6px;text-transform:uppercase;color:#ffd98a;font-weight:700}
+    .co-kad b{font-size:13.5px;line-height:1.4;text-transform:uppercase;overflow-wrap:anywhere}
+    .co-kad span{display:flex;gap:6px;margin-top:auto;padding-top:6px}.co-kad span button{font-size:12px;padding:4px 10px;background:#fff;color:#7a0f22;border-color:#fff}
+    .atas .co-kad{background:linear-gradient(160deg,#5c0a18,#33040c);border-width:2.5px}
+    .co-t.ramai .co-s{width:250px;margin-bottom:12px}
+    .co-t.ramai .co-kad{background:linear-gradient(160deg,#a8323f,#7a1526)}
+    /* ramai dalam satu jawatan: bingkai kumpulan (boleh turun ke baris bawah) */
+    .co-t.ramai{border:2px solid var(--g);border-radius:16px;padding:16px 10px 4px;background:#fdf8ee}
+    /* skrin lebar dan 2-5 orang: cawangan garisan seperti carta organisasi */
+    @media(min-width:1100px){
+      .co-t.cabang{border:0;background:none;padding:0;flex-wrap:nowrap}
+      .co-t.ramai.cabang .co-s{flex:1 1 0;width:auto;max-width:260px;padding-top:24px;margin-bottom:0}
+      .co-t.cabang .co-s::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--g)}
+      .co-t.cabang .co-s:first-child::before{left:50%}.co-t.cabang .co-s:last-child::before{right:50%}
+      .co-t.cabang .co-s::after{content:'';position:absolute;top:0;left:50%;margin-left:-1px;width:2px;height:24px;background:var(--g)}
+      .co-t+.co-t.cabang::after{display:none}
+      .co-t+.co-t.cabang::before{height:38px}
+    }
 
     /* slip A4: jarak dirapatkan supaya baris logo, alamat panjang dan ulasan muat satu muka */
     .ex4 .x4in{padding-top:3cqw;padding-bottom:2cqw}.ex4 .x4m{margin-bottom:.8cqw}.ex4 .x4m .x4kf{height:9cqw}.ex4 .x4m .x4sk{height:10cqw}.ex4 .x4h{font-size:2.2cqw;line-height:1.3}.ex4 .x4t{margin:.5cqw 0;font-size:1.9cqw;line-height:1.3}
@@ -2704,8 +2731,12 @@ const kutipPasang = (k, bk) => {
       ACT.aja = () => form('Tambah Ahli Jawatankuasa', f(), sv(''));
       ACT.aje = d => { const x = r.find(y => y.id === d.id); form('Sunting Ahli Jawatankuasa', f(x), sv(x.id)); };
       ACT.ajd = d => { const x = r.find(y => y.id === d.id); if (confirm('Padam ' + x.nama + ' daripada senarai?')) go(async () => { await call('ajk.del', { id: x.id }); toast('Dipadam'); V.ajk(); }); };
+      // carta organisasi: setiap jawatan satu peringkat (ikut nombor susunan); jawatan sama diletakkan sebaris
+      const tahap = [], peta = new Map();
+      r.forEach((x, i) => { const k = String(x.jawatan).trim().toUpperCase().replace(/\s+/g, ' '); if (!peta.has(k)) { peta.set(k, []); tahap.push(peta.get(k)); } peta.get(k).push({ x, no: i + 1 }); });
+      const kad = ({ x, no }) => `<article class="co-kad"><i>${no}</i><small>${esc(x.jawatan)}</small><b>${esc(x.nama)}</b>${AD ? `<span><button data-a="aje" data-id="${x.id}">Sunting</button><button class="d" data-a="ajd" data-id="${x.id}">Padam</button></span>` : ''}</article>`;
       $('#main').innerHTML = `<div class="bar"><h2>Senarai Jawatankuasa KAFA</h2>${AD ? '<button class="p" data-a="aja">+ Tambah</button>' : ''}</div>` +
-        (r.length ? `<div class="ajk">${r.map((x, i) => `<article class="ajc"><i>${i + 1}</i><div><small>${esc(x.jawatan)}</small><b>${esc(x.nama)}</b></div>${AD ? `<span><button data-a="aje" data-id="${x.id}">Sunting</button><button class="d" data-a="ajd" data-id="${x.id}">Padam</button></span>` : ''}</article>`).join('')}</div>`
+        (r.length ? `<section class="co"><header><img src="${IMG.logo}" alt="Logo madrasah"><h3>CARTA ORGANISASI<br>JAWATANKUASA KAFA</h3><p>${esc(T.cfg.org)}</p></header>${tahap.map((g, t) => `<div class="co-t${t === 0 ? ' atas' : ''}${g.length > 1 ? ' ramai' + (g.length <= 5 ? ' cabang' : '') : ''}">${g.map(a => `<div class="co-s">${kad(a)}</div>`).join('')}</div>`).join('')}</section>`
           : `<div class="em">${KOSONG}<p>Senarai jawatankuasa belum diisi.${AD ? ' Tekan <b>+ Tambah</b>.' : ''}</p></div>`);
     };
     /* ===== Tetapan Madrasah (pentadbir): alamat, Guru Besar, pendaftaran dan bank ===== */
