@@ -798,6 +798,23 @@
     #lg .brand{background:#3d0610cc;border:1.5px solid #f4c15a99;border-radius:22px;padding:24px}
     #lg>.lgft{background:#3d0610e6;border-radius:16px;padding:10px 16px;margin-bottom:40px}
     @media (prefers-reduced-motion:reduce){.bk *{animation:none!important}body:not(.dlm) #bg .bk *{animation:none!important}}
+    /* ===== Disiplin ===== */
+    .dsk{max-width:1070px;margin:0 auto 16px;background:#fff;border:1px solid #e5e7ee;border-top:6px solid #a05c00;border-radius:14px;box-shadow:0 8px 24px #1b2a4a14;overflow:hidden;color:#12233f}
+    .dsk header{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:20px 26px;border-bottom:1px solid #eceef3}
+    .dsk header h3{margin:0;font-size:18px;letter-spacing:.6px;color:#a05c00}
+    .dsk-st{background:#fde2e2;color:#a51d1d;font-weight:700;font-size:13px;border-radius:30px;padding:6px 15px}.dsk-st.ya{background:#dcf3e4;color:#17703a}
+    .dsk small{display:block;font-size:12px;letter-spacing:.7px;color:#6b7b95}
+    .dsk-i{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;padding:20px 26px}.dsk-i b{display:block;margin-top:4px;font-size:16px}
+    .dsk-a{margin:0 26px 18px;background:#fff7ea;border:1px solid #f1dcb4;border-left:7px solid #a05c00;border-radius:12px;padding:18px 22px}
+    .dsk-h{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center}.dsk-h small{color:#a05c00;font-weight:700}
+    .dsk-h span{font-size:13.5px;color:#4a5874}.dsk-h i{display:inline-block;width:23px;height:8px;border-radius:5px;background:#d8dee8;margin-left:3px}.dsk-h i.on{background:#a05c00}
+    .dsk-a p{margin:14px 0 2px;font-size:22px;font-weight:700;white-space:pre-wrap;overflow-wrap:anywhere}
+    .dsk-t{margin:0 26px 18px;background:#f5f8fd;border:1px solid #e1e8f4;border-radius:12px;padding:18px 22px}.dsk-t small{font-weight:700;color:#4a5874}.dsk-t p{margin:8px 0 0;font-size:16px;white-space:pre-wrap;overflow-wrap:anywhere}
+    .dsk footer{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;background:#fafbfe;border-top:1px solid #eceef3;padding:16px 26px;font-size:14px;color:#4a5874}
+    .dsk-b{background:#1565c0!important;border-color:#1565c0!important;color:#fff!important;font-weight:600;padding:12px 18px;border-radius:9px}
+    .dsk-am{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;background:#fff7ea;border:1px solid #e9c98a;border-left:7px solid #a05c00;border-radius:12px;padding:14px 18px;margin-bottom:14px;color:#5a3600}
+    #sb a .dsk-n{margin-left:auto;background:#ffc94a;color:#4a0a14;font-style:normal;font-weight:700;font-size:12px;border-radius:20px;padding:1px 8px}
+    @media(max-width:700px){.dsk-i{grid-template-columns:1fr 1fr}.dsk header,.dsk-i,.dsk footer{padding-left:16px;padding-right:16px}.dsk-a,.dsk-t{margin-left:16px;margin-right:16px}.dsk-a p{font-size:18px}}
 </style>
   <link rel="preconnect" href="https://script.google.com">
   <link rel="preconnect" href="https://script.googleusercontent.com">
@@ -1488,6 +1505,7 @@ document.body.classList.toggle('as', !/[?&]gaya=asal\b/.test(location.search)); 
         { g: 'Murid', i: 'murid', c: [['stu', 'Pelajar'], ['att', 'Kehadiran'], ['jkafa', 'Jadual KAFA']] },
         { g: 'Pentaksiran', i: 'nilai', c: [['prog', 'Perkembangan'], ['exam', 'Peperiksaan']] },
         { g: 'Kewangan', i: 'wang', c: [['bt', 'Buku Tunai'], ['bil', 'Yuran'], ['aging', 'Tunggakan'], ['pay', 'Bayaran']] },
+        { v: 'dis', l: 'Disiplin', i: 'dis' },
         { v: 'ajk', l: 'Jawatankuasa', i: 'ajk' },
         { g: 'Tetapan', i: 'set', c: [['tet', 'Tetapan Madrasah'], ['kafa', 'Kelas KAFA'], ['users', 'Pengguna'], ['ann', 'Pengumuman'], ['aud', 'Audit'], ['pdpa', 'Permohonan Data']] }
       ],
@@ -1496,6 +1514,7 @@ document.body.classList.toggle('as', !/[?&]gaya=asal\b/.test(location.search)); 
         { g: 'Murid', i: 'murid', c: [['kafa', 'Kelas Saya'], ['stu', 'Murid Saya'], ['att', 'Kehadiran'], ['emg', 'Kecemasan']] },
         { g: 'Pentaksiran', i: 'nilai', c: [['prog', 'Perkembangan'], ['exam', 'Peperiksaan']] },
         { g: 'Urusan Saya', i: 'guru', c: [['jdl', 'Jadual'], ['cuti', 'Cuti'], ['blj', 'Resit Pembelian'], ['pdpa', 'Data Saya']] },
+        { v: 'dis', l: 'Disiplin', i: 'dis' },
         { v: 'ajk', l: 'Jawatankuasa', i: 'ajk' },
         { v: 'bil', l: 'Kewangan', i: 'wang' },
         { v: 'ann', l: 'Pengumuman', i: 'ann' }
@@ -1504,6 +1523,7 @@ document.body.classList.toggle('as', !/[?&]gaya=asal\b/.test(location.search)); 
         { v: 'dash', l: 'Utama', i: 'home' },
         { g: 'Anak', i: 'murid', c: [['kid', 'Anak Saya'], ['jkafa', 'Jadual KAFA'], ['hadir', 'Kehadiran'], ['sej', 'Rekod Lepas'], ['pdpa', 'Data Saya']] },
         { g: 'Pentaksiran', i: 'nilai', c: [['kep', 'Keputusan'], ['kmj', 'Perkembangan']] },
+        { v: 'dis', l: 'Disiplin', i: 'dis' },
         { v: 'ajk', l: 'Jawatankuasa', i: 'ajk' },
         { v: 'bil', l: 'Kewangan', i: 'wang' },
         { v: 'ann', l: 'Pengumuman', i: 'ann' }
@@ -1975,6 +1995,73 @@ document.body.classList.toggle('as', !/[?&]gaya=asal\b/.test(location.search)); 
       const ld = () => go(async () => { const st = s.find(x => x.id === $('#ps').value); if (!st) return; T.kid = st.id; await render(st, ld, s); });
       $('#ps').onchange = ld; ld();
     };
+/* ===== Disiplin: pentadbir & guru merekod; ibu bapa membaca dan mengesahkan ===== */
+const DIS_TAHAP = { Ringan: 1, Sederhana: 2, Berat: 3 };
+IC.dis = '<path d="M12 3l8 3v6c0 4.5-3.2 7.8-8 9-4.8-1.2-8-4.5-8-9V6z"/><path d="M12 8v5M12 16v.5"/>';
+const disMasa = m => m ? tglM(String(m).slice(0, 10)) + ' ' + String(m).slice(11, 16) : '';
+const disKad = (x, kaki) => `<article class="dsk dsk-${DIS_TAHAP[x.tahap] || 1}">
+  <header><h3>MAKLUMAN ADUAN TINGKAH LAKU</h3><span class="dsk-st ${x.maklum ? 'ya' : ''}">${x.maklum ? 'Telah disahkan' : 'Belum disahkan'}</span></header>
+  <div class="dsk-i"><div><small>NAMA MURID</small><b>${esc(x.pelajar)}</b></div><div><small>KELAS</small><b>${esc(x.kelas)}</b></div><div><small>TARIKH KEJADIAN</small><b>${esc(tglM(x.tarikh))}</b></div><div><small>DIREKOD OLEH</small><b>${esc(x.oleh)}</b></div></div>
+  <div class="dsk-a"><div class="dsk-h"><small>KESALAHAN / ADUAN YANG DILAPORKAN</small><span>Tahap: <b>${esc(x.tahap)}</b> ${[1, 2, 3].map(i => `<i class="${i <= (DIS_TAHAP[x.tahap] || 1) ? 'on' : ''}"></i>`).join('')}</span></div><p>${esc(x.kesalahan)}</p></div>
+  <div class="dsk-t"><small>TINDAKAN / NASIHAT GURU</small><p>${esc(x.tindakan || '-')}</p></div>
+  <footer>${kaki}</footer></article>`;
+const disKira = l => l.filter(x => !x.maklum).length;
+const disLencana = n => { const a = $('nav a[data-v="dis"]'); if (!a) return; let b = a.querySelector('.dsk-n'); if (!n) { if (b) b.remove(); return; } if (!b) { b = document.createElement('em'); b.className = 'dsk-n'; a.appendChild(b); } b.textContent = n; };
+V.dis = async () => {
+  const R = T.u.peranan;
+  if (R === 'Ibu Bapa') {
+    const l = await D('dis.list'), urut = [...l].sort((a, z) => (!!a.maklum) - (!!z.maklum));
+    disLencana(disKira(l));
+    ACT.dsm = d => go(async () => { await call('dis.maklum', { id: d.id }); segarSemua(); toast('Terima kasih. Pengesahan anda telah direkodkan.'); await V.dis(); });
+    $('#main').innerHTML = `<div class="bar"><h2>Ruang Disiplin</h2></div><p class="nt">Makluman daripada guru mengenai perkembangan, disiplin dan tingkah laku anak anda di sekolah. Tekan <b>Saya telah maklum</b> selepas membaca.</p>` +
+      (urut.length ? urut.map(x => disKad(x, x.maklum ? `<span>✓ Disahkan${x.maklumOleh ? ' oleh ' + esc(x.maklumOleh) : ''} pada ${esc(disMasa(x.maklum))}</span>`
+        : `<span>Sila sahkan bahawa anda telah membaca dan mengambil maklum perkara ini.</span><button class="dsk-b" data-a="dsm" data-id="${x.id}">Saya telah maklum</button>`)).join('')
+        : `<div class="em">${KOSONG}<p>Tiada makluman disiplin. Alhamdulillah.</p></div>`);
+    return;
+  }
+  const [l, s0, kf] = await Promise.all([D('dis.list'), D('stu.list'), D('kafa.list')]);
+  const kls = kf.filter(k => R === 'Pentadbir' || k.guruId === T.u.id), ids = new Set(kls.map(k => k.id));
+  const murid = s0.filter(x => x.aktif === 'Ya' && (R === 'Pentadbir' || ids.has(x.kelasKafa))).sort((a, z) => String(a.nama).localeCompare(z.nama));
+  const nama = x => x.nama + (x.kelasKafa && kf.find(k => k.id === x.kelasKafa) ? ' — ' + kfl(kf.find(k => k.id === x.kelasKafa)) : '');
+  const borang = (x = {}) => form(x.id ? 'Edit Rekod Disiplin' : 'Rekod Aduan / Salah Laku', [
+    { k: 'pelajarId', l: 'Nama murid', t: 'select', o: x.id ? [[x.pelajarId, x.pelajar]] : [['', '— Pilih murid —'], ...murid.map(m => [m.id, nama(m)])], v: x.pelajarId },
+    { k: 'tarikh', l: 'Tarikh kejadian', t: 'date', v: x.tarikh || td(), r: 1 },
+    { k: 'kesalahan', l: 'Kesalahan / aduan yang dilaporkan', t: 'textarea', v: x.kesalahan },
+    { k: 'tahap', l: 'Tahap', t: 'select', o: ['Ringan', 'Sederhana', 'Berat'], v: x.tahap || 'Ringan' },
+    { k: 'tindakan', l: 'Tindakan / nasihat guru', t: 'textarea', v: x.tindakan },
+    { t: 'note', l: x.id ? 'Jika kandungan diubah, ibu bapa perlu mengesahkan semula.' : 'Ibu bapa dimaklumkan melalui portal dan e-mel.' }
+  ], async o => {
+    if (!o.pelajarId) throw new Error('Pilih murid');
+    const h = await call('dis.save', { ...o, id: x.id || '' }); segarSemua();
+    toast(!h.ubah ? 'Tiada perubahan' : h.emel ? 'Disimpan. E-mel dihantar kepada ibu bapa' : 'Disimpan. E-mel tidak dihantar (tiada e-mel ibu bapa) — guna WhatsApp', h.ubah && !h.emel ? 1 : 0); V.dis(); return true;
+  });
+  $('#main').innerHTML = `<div class="bar"><h2>Disiplin Murid</h2><button class="p" data-a="dsb">+ Rekod Aduan</button></div>
+    <p class="nt">Rekod salah laku dan aduan tingkah laku untuk dimaklumkan kepada ibu bapa. ${disKira(l) ? '<b>' + disKira(l) + '</b> makluman belum disahkan ibu bapa.' : ''}</p>
+    <div class="row"><input id="dsq" placeholder="Cari nama murid / aduan..."><select id="dsk">${opt([['', 'Semua kelas'], ...kls.map(k => [k.id, kfl(k)])])}</select><select id="dss">${opt([['', 'Semua status'], ['0', 'Belum disahkan'], ['1', 'Telah disahkan']])}</select></div><div id="dso"></div>`;
+  let cur = [];
+  const lukis = () => {
+    const q = $('#dsq').value.trim().toLowerCase(), k = $('#dsk').value, st = $('#dss').value;
+    cur = l.filter(x => (!q || (x.pelajar + ' ' + x.kesalahan).toLowerCase().includes(q)) && (!k || x.kelasId === k) && (!st || (st === '1') === !!x.maklum));
+    $('#dso').innerHTML = cur.length ? cur.map((x, i) => {
+      const n = String(x.telefon || '').replace(/\D/g, '').replace(/^0/, '60');
+      const wa = n.length >= 9 ? `<a class="wab" href="https://wa.me/${n}?text=${encodeURIComponent('Assalamualaikum. Makluman disiplin bagi ' + x.pelajar + ' pada ' + tglM(x.tarikh) + ': ' + x.kesalahan + '. Sila log masuk portal dan sahkan di menu Disiplin. Terima kasih. - ' + (T.cfg.org || ''))}" target="_blank" rel="noopener">WhatsApp</a>` : '';
+      return disKad(x, `<span>${x.maklum ? '✓ Disahkan' + (x.maklumOleh ? ' oleh ' + esc(x.maklumOleh) : '') + ' pada ' + esc(disMasa(x.maklum)) : 'Menunggu pengesahan ibu bapa' + (x.ibuBapa ? ' (' + esc(x.ibuBapa) + ')' : ' — murid belum dipautkan kepada ibu bapa')}</span><span class="bts">${x.maklum ? '' : (x.adaEmel ? `<button data-a="dsi" data-i="${i}">✉ Hantar peringatan</button>` : '') + wa}<button data-a="dse" data-i="${i}">✎ Edit</button><button class="d" data-a="dsx" data-i="${i}">Padam</button></span>`);
+    }).join('') : `<div class="em">${KOSONG}<p>Tiada rekod disiplin.</p></div>`;
+  };
+  ACT.dsb = () => borang();
+  ACT.dse = d => borang(cur[d.i]);
+  ACT.dsi = d => go(async () => { await call('dis.ingat', { id: cur[d.i].id }); toast('Peringatan dihantar'); });
+  ACT.dsx = d => { const x = cur[d.i]; if (confirm('Padam rekod disiplin ' + x.pelajar + ' (' + tglM(x.tarikh) + ')?')) go(async () => { await call('dis.del', { id: x.id }); segarSemua(); toast('Rekod dipadam'); V.dis(); }); };
+  $('#dsq').oninput = lukis; $('#dsk').onchange = lukis; $('#dss').onchange = lukis; lukis();
+};
+/* ibu bapa: amaran di halaman utama & nombor pada menu */
+const dashAsal = V.dash;
+V.dash = async () => {
+  await dashAsal();
+  if (!T.u || T.u.peranan !== 'Ibu Bapa' || T.v !== 'dash') return;
+  const n = disKira(await D('dis.list')); disLencana(n);
+  if (n && T.v === 'dash') $('#main').insertAdjacentHTML('afterbegin', `<div class="dsk-am"><span>⚠ Anda mempunyai <b>${n}</b> makluman disiplin anak yang belum disahkan.</span><button class="dsk-b" data-a="go" data-v="dis">Baca sekarang</button></div>`);
+};
     V.kid = () => kidPage('Anak Saya', '', async st => {
       const [kf, a, ex, r] = await Promise.all([D('kafa.list'), D('att.list', { pelajarId: st.id, bulan: td().slice(0, 7) }), D('exam.list', { pelajarId: st.id }), D('prog.list', { pelajarId: st.id })]);
       const kc = kf.find(x => x.id === st.kelasKafa), e0 = ex[0], last = p => r.find(x => x.program === p), u = st.tarikhLahir ? Math.floor((Date.now() - new Date(st.tarikhLahir)) / 31557600000) : '-';
