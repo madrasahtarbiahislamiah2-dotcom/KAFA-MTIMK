@@ -843,6 +843,7 @@
     #sb a .dsk-n{margin-left:auto;background:#ffc94a;color:#4a0a14;font-style:normal;font-weight:700;font-size:12px;border-radius:20px;padding:1px 8px}
     @media(max-width:700px){.dsk-i{grid-template-columns:1fr 1fr}.dsk header,.dsk-i,.dsk footer{padding-left:16px;padding-right:16px}.dsk-a,.dsk-t{margin-left:16px;margin-right:16px}.dsk-a p{font-size:18px}}
     .kub{background:#eef5ff;border:1px solid #cfe0fa;border-radius:10px;padding:12px 14px;font-size:14px}.kub img{display:block;max-width:200px;width:100%;margin-top:8px;border-radius:8px}
+    .pdn p{margin:0 0 14px}.pdn-b{display:inline-block;background:#9b1c31;color:#fff;text-decoration:none;font-weight:700;padding:11px 18px;border-radius:9px;margin:0 6px 8px 0;border:1px solid #9b1c31}.pdn-b.lain{background:#fff;color:#9b1c31}
 </style>
   <link rel="preconnect" href="https://script.google.com">
   <link rel="preconnect" href="https://script.googleusercontent.com">
@@ -1535,6 +1536,7 @@ document.body.classList.toggle('as', !/[?&]gaya=asal\b/.test(location.search)); 
         { g: 'Kewangan', i: 'wang', c: [['bt', 'Buku Tunai'], ['bil', 'Yuran'], ['aging', 'Tunggakan'], ['pay', 'Bayaran']] },
         { v: 'dis', l: 'Disiplin', i: 'dis' },
         { v: 'ajk', l: 'Jawatankuasa', i: 'ajk' },
+        { v: 'panduan', l: 'Panduan', i: 'buku' },
         { g: 'Tetapan', i: 'set', c: [['tet', 'Tetapan Madrasah'], ['kafa', 'Kelas KAFA'], ['users', 'Pengguna'], ['ann', 'Pengumuman'], ['aud', 'Audit'], ['pdpa', 'Permohonan Data']] }
       ],
       Guru: [
@@ -1545,7 +1547,8 @@ document.body.classList.toggle('as', !/[?&]gaya=asal\b/.test(location.search)); 
         { v: 'dis', l: 'Disiplin', i: 'dis' },
         { v: 'ajk', l: 'Jawatankuasa', i: 'ajk' },
         { v: 'bil', l: 'Kewangan', i: 'wang' },
-        { v: 'ann', l: 'Pengumuman', i: 'ann' }
+        { v: 'ann', l: 'Pengumuman', i: 'ann' },
+        { v: 'panduan', l: 'Panduan', i: 'buku' }
       ],
       'Ibu Bapa': [
         { v: 'dash', l: 'Utama', i: 'home' },
@@ -2107,6 +2110,11 @@ const kutipPasang = (k, bk) => {
   cb.forEach(e => e.onchange = kira); if (all) all.onchange = () => { cb.forEach(e => e.checked = all.checked); kira(); };
   kd.onchange = online; online(); kira();
   return () => { const l = cb.filter(e => e.checked).map(e => k.it[+e.value].n); if (!l.length) throw new Error('Sila tandakan sekurang-kurangnya satu item yang dibayar'); return l; };
+};
+/* ===== Panduan penggunaan (pentadbir & guru) ===== */
+IC.buku = '<path d="M4 5a2 2 0 012-2h13v15H6a2 2 0 00-2 2z"/><path d="M4 20a2 2 0 002 2h13v-4M9 8h6"/>';
+V.panduan = async () => {
+  $('#main').innerHTML = `<div class="bar"><h2>Panduan Penggunaan Sistem</h2></div><section class="pn pdn"><p>Panduan bergambar langkah demi langkah untuk pentadbir dan guru, dari Log Masuk hingga Tetapan.</p><p><a class="pdn-b" href="panduan.pdf" target="_blank" rel="noopener">📖 Buka Panduan (PDF)</a> <a class="pdn-b lain" href="panduan.pdf" download="Panduan-Sistem-KAFA.pdf">⬇ Muat turun</a></p></section>`;
 };
     V.kid = () => kidPage('Anak Saya', '', async st => {
       const [kf, a, ex, r] = await Promise.all([D('kafa.list'), D('att.list', { pelajarId: st.id, bulan: td().slice(0, 7) }), D('exam.list', { pelajarId: st.id }), D('prog.list', { pelajarId: st.id })]);
