@@ -2660,4 +2660,421 @@ V.panduan = async () => {
     /* ===== Peperiksaan akhir tahun (Darjah 1-5): admin / guru kelas isi markah ===== */
     V.exam = async () => {
       const JN = T.cfg.jenisExam || ['Akhir Tahun'], AD = T.u.peranan === 'Pentadbir', k = (await D('kafa.list')).filter(c => c.dj <= 6 && (AD || c.guruId === T.u.id)), mod = T.exm || 'markah';
-      $('#main').innerHTML = `<div class="bar"><h2>Peperiksaan</h2>${AD ? '<button data-a="gs">⚙ Tetapan Gred</button>' : ''}</div>${AD ? '<div id="evp" class="yvis" style="margin-bottom:12px"></div>' : ''}<p class="nt">Darjah 1 hingga 6 • ${T.cfg.su
+      $('#main').innerHTML = `<div class="bar"><h2>Peperiksaan</h2>${AD ? '<button data-a="gs">⚙ Tetapan Gred</button>' : ''}</div>${AD ? '<div id="evp" class="yvis" style="margin-bottom:12px"></div>' : ''}<p class="nt">Darjah 1 hingga 6 • ${T.cfg.subjek.length} subjek, markah penuh 100. Kosongkan markah jika murid tidak hadir. Gred: ${(T.cfg.gred || []).map(g => g[1] + ' ' + g[0] + '+').join(' • ')}.</p>` + (k.length ? `<div class="row"><button data-a="exm" data-m="markah" class="${mod === 'markah' ? 'p' : ''}">✏️ Masukkan / Betulkan Markah</button><button data-a="exm" data-m="rank" class="${mod === 'rank' ? 'p' : ''}">🏆 Senarai Kedudukan Kelas</button></div><div class="row"><select id="ek">${opt(k.map(c => [c.id, kfl(c) + ' (' + c.murid + ' murid)']), T.ek)}</select><select id="ej" aria-label="Jenis peperiksaan">${opt(JN, T.ej || JN[0])}</select><select id="eb2" aria-label="Bulan">${opt(M.map((m, i) => [i + 1, m]), T.eb || new Date().getMonth() + 1)}</select><input id="ey" type="number" value="${T.ey || Y}"><button class="p" id="eb">Muat</button></div><div id="eo"></div>` : '<p class="em">Tiada kelas KAFA Darjah 1-5 yang boleh anda urus. Pentadbir menetapkan guru kelas di tab Kelas KAFA.</p>');
+      ACT.gs = () => { const G0 = T.cfg.gred || [], n = [0, 1, 2, 3, 4, 5]; form('Tetapan Gred', [{ t: 'note', l: 'Isi huruf gred dan markah minimum bagi setiap gred. Kosongkan baris yang tidak digunakan. Perubahan turut mengubah gred pada rekod peperiksaan yang sudah disimpan.' }, ...n.flatMap(i => [{ k: 'g' + i, l: 'Gred ' + (i + 1) + ' (huruf)', v: (G0[i] || [])[1] || '' }, { k: 'm' + i, l: 'Markah minimum', t: 'number', v: G0[i] ? G0[i][0] : '' }])], async o => { T.cfg = await call('gred.save', { gred: n.map(i => [o['m' + i], o['g' + i]]) }); segarSemua(); toast('Gred disimpan'); V.exam(); return true; }); };
+      ACT.exm = d => { T.ek = $('#ek') && $('#ek').value; T.ey = $('#ey') && $('#ey').value; T.ej = $('#ej') && $('#ej').value; T.eb = $('#eb2') && $('#eb2').value; T.exm = d.m; V.exam(); };
+      /* Satu butang: buka / tutup keputusan peperiksaan kepada SEMUA ibu bapa bagi tahun dipilih */
+      let buka = true;
+      const visUp = async () => {
+        if (!AD || !$('#evp')) return;
+        const v = await call('exam.vis.get'), x = v.find(a => a.tahun === +$('#ey').value); buka = x ? x.buka : true;
+        const th = $('#ey') ? $('#ey').value : Y;
+        $('#evp').innerHTML = `<b>Paparan keputusan kepada ibu bapa (${esc(th)}):</b><button id="evb" class="${buka ? 'bk' : 'th'}" title="Tekan untuk ${buka ? 'tahan' : 'buka'}">Keputusan Peperiksaan: <b>${buka ? 'DIBUKA' : 'DITAHAN'}</b></button><small>Apabila ditahan, ibu bapa tidak boleh melihat keputusan peperiksaan tahun ini. Paparan pentadbir dan guru kelas tidak terjejas.</small>`;
+        $('#evb').onclick = () => go(async () => { const th = $('#ey').value; await call('exam.vis.set', { tahun: th, buka: !buka }); await visUp(); toast(buka ? 'Ibu bapa kini boleh melihat keputusan tahun ' + th : 'Keputusan tahun ' + th + ' ditahan daripada ibu bapa'); });
+      };
+      if (!k.length) return;
+      const EX = () => ({ jenis: $('#ej').value, bulan: $('#eb2').value });
+      const tunjukBulan = () => $('#eb2').hidden = $('#ej').value !== 'Ujian Bulanan';
+      tunjukBulan(); $('#ej').onchange = () => { tunjukBulan(); papar(); }; $('#eb2').onchange = () => papar();
+      if (AD) { $('#ey').onchange = () => go(visUp); go(visUp); }
+      const calc = () => document.querySelectorAll('#eo tbody tr').forEach(tr => { const v = [...tr.querySelectorAll('input[data-s]')].map(i => i.value).filter(x => x !== '').map(Number), p = v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; const pu = tr.querySelector('.pu'); if (!pu) return; pu.textContent = p == null ? '-' : p.toFixed(1); tr.querySelector('.gr').textContent = p == null ? '-' : gredC(p); });
+      ACT.ep = d => go(async () => {
+        const [l, s] = await Promise.all([call('exam.list', { pelajarId: d.id, tahun: $('#ey').value, ...EX() }), D('stu.list')]);
+        if (!l.length) return toast('Simpan markah murid ini dahulu', 1);
+        laporanExam(l[0], s.find(x => x.id === d.id));
+      });
+      /* --- Mod 1: masukkan / betulkan markah (jadual boleh disunting terus) --- */
+      const muat = () => go(async () => {
+        const g = await call('exam.get', { kelasKafa: $('#ek').value, tahun: $('#ey').value, ...EX() });
+        const PX = EX(), KID = $('#ek').value, TH = $('#ey').value;
+        $('#eo').innerHTML = g.murid.length ? `<div class="tw"><table class="ex"><thead><tr><th>Murid</th>${g.subjek.map(x => `<th>${esc(x)}</th>`).join('')}<th>Purata</th><th>Gred</th><th>Ulasan guru (pilihan)</th><th></th></tr></thead><tbody>${g.murid.map(m => `<tr data-id="${m.id}"><td>${esc(m.nama)}<small>${esc(m.noPel)}</small></td>${g.subjek.map(x => `<td><input type="number" min="0" max="100" step="any" data-s="${esc(x)}" value="${m.skor[x] ?? ''}"></td>`).join('')}<td class="pu">-</td><td class="gr">-</td><td class="ult">${pilihUlasan()}<textarea class="ul" rows="3" maxlength="400" aria-label="Ulasan guru" placeholder="Atau taip sendiri (kosong = ulasan automatik)">${esc(m.ulasan || '')}</textarea></td><td><button data-a="ep" data-id="${m.id}">🖨</button></td></tr>`).join('')}</tbody></table></div><button class="p" id="es">Simpan Markah</button> <small>Tersalah isi? Ubah nombor di atas dan tekan Simpan, atau guna <b>Senarai Kedudukan</b> &gt; Edit.</small>` : '<p class="em">Tiada murid dalam kelas ini</p>';
+        calc();
+        if (g.murid.length) $('#es').onclick = () => go(async () => {
+          const rows = [...document.querySelectorAll('#eo tbody tr')].map(tr => ({ pelajarId: tr.dataset.id, ulasan: tr.querySelector('textarea.ul').value, skor: Object.fromEntries([...tr.querySelectorAll('input[data-s]')].map(i => [i.dataset.s, i.value])) }));
+          const n = await call('exam.save', { kelasKafa: KID, tahun: TH, ...PX, rows }); toast('Markah ' + n + ' murid disimpan');
+        });
+      });
+      /* --- Mod 2: senarai markah sekelas mengikut kedudukan + edit --- */
+      let G = null;
+      const fm = v => v == null ? '-' : (+v).toFixed(1), medal = p => p == null ? '-' : p === 1 ? '🥇 1' : p === 2 ? '🥈 2' : p === 3 ? '🥉 3' : p;
+      const rankTbl = (g, pr) => `<table class="${pr ? 'ext rkp' : 'ex rk'}"><thead><tr><th>Ked.</th><th>Murid</th>${g.subjek.map(s => `<th>${esc(s)}</th>`).join('')}<th>Jumlah</th><th>Purata</th><th>Gred</th>${pr ? '' : '<th></th>'}</tr></thead><tbody>${g.murid.map((m, i) => `<tr class="${m.pur != null && !m.lulus ? 'gagal' : ''}"><td><b>${pr ? (m.pos ?? '-') : medal(m.pos)}</b></td><td>${esc(m.nama)}${pr ? '' : `<small>${esc(m.noPel)}</small>`}</td>${g.subjek.map(s => `<td>${m.skor[s] ?? '-'}</td>`).join('')}<td>${m.jml ?? '-'}</td><td class="pu">${fm(m.pur)}</td><td class="gr">${esc(m.gred || '-')}</td>${pr ? '' : `<td><button data-a="exe" data-i="${i}">✏️ Edit</button>${m.pur != null ? `<button class="d" data-a="exd" data-i="${i}">Padam</button>` : ''}</td>`}</tr>`).join('')}</tbody><tfoot><tr><td colspan="2">Purata kelas</td>${g.stat.map(x => `<td>${fm(x.purata)}</td>`).join('')}<td></td><td>${fm(g.purKelas)}</td><td></td>${pr ? '' : '<td></td>'}</tr><tr><td colspan="2">Markah tertinggi</td>${g.stat.map(x => `<td>${x.tinggi ?? '-'}</td>`).join('')}<td></td><td></td><td></td>${pr ? '' : '<td></td>'}</tr></tfoot></table>`;
+      const rank = () => go(async () => {
+        const g = G = await call('exam.kelas', { kelasKafa: $('#ek').value, tahun: $('#ey').value, ...EX() }); g.kid = $('#ek').value;
+        $('#eo').innerHTML = g.murid.length ? `<p class="nt"><b>${esc(namaExam(g))}</b> • Kelas <b>${esc(kfl({ dj: g.kelas.split(' ')[0], kumpulan: g.kelas.split(' ').slice(1).join(' ') }))}</b> • Tahun ${g.tahun} • ${g.bil} daripada ${g.jumlahMurid} murid telah ada markah • Lulus ${g.lulus} • Purata kelas <b>${fm(g.purKelas)}</b>. Kedudukan ikut purata (markah sama = kedudukan sama).</p><div class="row noprint"><button id="xp">🖨 Cetak Senarai</button><button id="xc">CSV</button></div><div class="tw">${rankTbl(g)}</div>` : '<p class="em">Tiada murid dalam kelas ini</p>';
+        if (!g.murid.length) return;
+        $('#xp').onclick = () => {
+          const kl = 'Darjah ' + g.kelas, nm = String(T.cfg.penuh || T.cfg.org || '').toUpperCase(), tk = tkh(td());
+          const sub = g.murid.filter(m => m.pur != null);
+          const sel = n => n == null ? '—' : n;
+          const body = g.murid.map(m => `<tr class="${m.pur != null && !m.lulus ? 'gagal' : ''}"><td>${m.pos ?? '-'}</td><td>${esc(m.nama)}</td>${g.subjek.map(s => `<td>${m.skor[s] ?? '-'}</td>`).join('')}<td class="jm">${m.jml ?? '-'}</td><td class="pr">${fm(m.pur)}</td><td class="gd">${esc(m.gred || '-')}</td></tr>`).join('');
+          const html = `<div class="rkx" id="rkx">
+            <div class="krt"><img src="${IMG.logo}" alt=""><div class="ktt"><div class="key">Rekod Prestasi Akademik • ${esc(namaExam(g))}</div><h1>${esc(nm)}</h1><div class="ksb">Senarai Markah &amp; Kedudukan Dalam Kelas${T.cfg.kodSekolah ? ' • Kod Sekolah: ' + esc(T.cfg.kodSekolah) : ''}</div></div>
+              <div class="kmt"><div>Kelas: <b>${esc(kl)}</b></div><div>Sesi / Tahun: <b>${g.tahun}</b></div><div>Tarikh Cetakan: <b>${esc(tk)}</b></div></div></div>
+            <div class="kbx"><span><b>Kelas:</b> ${esc(kl)} (${g.tahun})</span><span><b>Purata Keseluruhan Kelas:</b> ${fm(g.purKelas)}</span><span><b>Status Kelulusan:</b> Lulus ${g.lulus}/${g.bil}</span></div>
+            <table><thead><tr><th>Ked.</th><th>Murid</th>${g.subjek.map(s => `<th>${esc(s)}</th>`).join('')}<th>Jumlah</th><th>Purata</th><th>Gred</th></tr></thead>
+              <tbody>${body}</tbody>
+              <tfoot><tr><td colspan="2" style="text-align:left;padding-left:12px">Purata kelas</td>${g.stat.map(x => `<td>${fm(x.purata)}</td>`).join('')}<td>—</td><td>${fm(g.purKelas)}</td><td>—</td></tr>
+              <tr><td colspan="2" style="text-align:left;padding-left:12px">Markah tertinggi</td>${g.stat.map(x => `<td>${sel(x.tinggi)}</td>`).join('')}<td>—</td><td>—</td><td>—</td></tr></tfoot></table>
+            <p class="kcr"><b>Catatan Rekod:</b> Dicetak pada ${esc(tk)} • Purata kelas ${fm(g.purKelas)} • Lulus: ${g.lulus}/${g.bil}</p>
+            <div class="ksg"><div><b>Disediakan oleh:</b>Guru Kelas ${esc(kl)}</div><div><b>Disahkan oleh:</b>Ketua Guru KAFA / Guru Besar</div></div>
+            <div class="kfo"><span>${esc(T.cfg.penuh || T.cfg.org)} • Senarai Markah &amp; Kedudukan ${esc(namaExam(g))} (${esc(kl)} - ${g.tahun})</span><span>${sub.length} / ${g.jumlahMurid} murid</span></div></div>
+            <div class="bt noprint"><button class="p" id="rkp">🖨 Cetak / Simpan PDF</button></div>`;
+          info('', html, 1);
+          const dl = $('#dlg'); dl.classList.add('rkdlg');
+          /* kertas A4 MELINTANG hanya semasa cetak senarai ini (slip lain kekal menegak) */
+          let st = null; const off = () => { if (st) { st.remove(); st = null; } };
+          $('#rkp').onclick = () => { off(); st = document.createElement('style'); st.textContent = '@page{size:A4 landscape;margin:10mm 12mm}'; document.head.appendChild(st); print(); };
+          window.addEventListener('afterprint', off, { once: true }); dl.addEventListener('close', off, { once: true });
+        };
+        $('#xc').onclick = () => csv('kedudukan-' + g.kelas + '-' + namaExam(g), [['pos', 'Kedudukan'], ['nama', 'Nama'], ['noPel', 'ID'], ...g.subjek.map((s, i) => ['s' + i, s]), ['jml', 'Jumlah'], ['pur', 'Purata'], ['gred', 'Gred']], g.murid.map(m => ({ pos: m.pos ?? '', nama: m.nama, noPel: m.noPel, ...Object.fromEntries(g.subjek.map((s, i) => ['s' + i, m.skor[s] ?? ''])), jml: m.jml ?? '', pur: m.pur == null ? '' : m.pur.toFixed(1), gred: m.gred })));
+      });
+      ACT.exd = d => { const m = G.murid[d.i]; if (confirm('Padam markah ' + m.nama + ' bagi peperiksaan ini?')) go(async () => { await call('exam.del', { kelasKafa: G.kid, tahun: G.tahun, jenis: G.jenis, bulan: G.bulan, pelajarId: m.pelajarId }); toast('Markah dipadam'); rank(); }); };
+      ACT.exe = d => {
+        const m = G.murid[d.i];
+        form('Edit markah — ' + esc(m.nama), [
+          { t: 'note', l: 'Betulkan markah yang tersalah isi (0–100). Kosongkan jika murid tidak hadir. Perubahan direkod dalam Audit.' },
+          ...G.subjek.map((s, i) => ({ k: 's' + i, l: s, t: 'number', v: m.skor[s] ?? '' })),
+          { k: 'pilih', l: 'Pilih ulasan', t: 'select', o: [['', '— Pilih ulasan —'], ...ULASAN_PILIHAN] },
+          { k: 'ulasan', l: 'Ulasan guru (boleh ubah atau taip sendiri; kosong = automatik)', t: 'textarea', v: m.ulasan }
+        ], async o => {
+          await call('exam.edit', { kelasKafa: G.kid, tahun: G.tahun, jenis: G.jenis, bulan: G.bulan, pelajarId: m.pelajarId, ulasan: o.ulasan, skor: Object.fromEntries(G.subjek.map((s, i) => [s, o['s' + i]])) });
+          toast('Markah dikemas kini'); rank(); return true;
+        });
+        const sl = $('#f [name=pilih]'); sl.onchange = () => { if (sl.value) $('#f [name=ulasan]').value = sl.value; };
+      };
+      const papar = () => mod === 'rank' ? rank() : muat();
+      $('#eb').onclick = papar; $('#eo').oninput = calc; $('#eo').onchange = e => { if (e.target.classList.contains('ulp') && e.target.value) { e.target.nextElementSibling.value = e.target.value; e.target.value = ''; } }; papar();
+    };
+    /* ===== Senarai Jawatankuasa KAFA: pentadbir urus, guru & ibu bapa lihat ===== */
+    V.ajk = async () => {
+      const AD = T.u.peranan === 'Pentadbir', r = await D('ajk.list');
+      const f = (x = {}) => [{ k: 'nama', l: 'Nama', v: x.nama, r: 1 }, { k: 'jawatan', l: 'Jawatan (cth: Pengerusi, Setiausaha, Bendahari)', v: x.jawatan, r: 1 }, { k: 'susunan', l: 'Susunan paparan (nombor kecil di atas)', t: 'number', v: x.susunan || r.length + 1 }];
+      const sv = id => async o => { await call('ajk.save', { ...o, id }); toast('Disimpan'); V.ajk(); return true; };
+      ACT.aja = () => form('Tambah Ahli Jawatankuasa', f(), sv(''));
+      ACT.aje = d => { const x = r.find(y => y.id === d.id); form('Sunting Ahli Jawatankuasa', f(x), sv(x.id)); };
+      ACT.ajd = d => { const x = r.find(y => y.id === d.id); if (confirm('Padam ' + x.nama + ' daripada senarai?')) go(async () => { await call('ajk.del', { id: x.id }); toast('Dipadam'); V.ajk(); }); };
+      // carta organisasi: setiap jawatan satu peringkat (ikut nombor susunan); jawatan sama diletakkan sebaris
+      const tahap = [], peta = new Map();
+      r.forEach((x, i) => { const k = String(x.jawatan).trim().toUpperCase().replace(/\s+/g, ' '); if (!peta.has(k)) { peta.set(k, []); tahap.push(peta.get(k)); } peta.get(k).push({ x, no: i + 1 }); });
+      const kad = ({ x, no }) => `<article class="co-kad"><i>${no}</i><small>${esc(x.jawatan)}</small><b>${esc(x.nama)}</b>${AD ? `<span><button data-a="aje" data-id="${x.id}">Sunting</button><button class="d" data-a="ajd" data-id="${x.id}">Padam</button></span>` : ''}</article>`;
+      $('#main').innerHTML = `<div class="bar"><h2>Senarai Jawatankuasa KAFA</h2>${AD ? '<button class="p" data-a="aja">+ Tambah</button>' : ''}</div>` +
+        (r.length ? `<section class="co"><header><img src="${IMG.logo}" alt="Logo madrasah"><h3>CARTA ORGANISASI<br>JAWATANKUASA KAFA</h3><p>${esc(T.cfg.org)}${T.cfg.kodSekolah ? '<br>Kod Sekolah: ' + esc(T.cfg.kodSekolah) : ''}</p></header>${tahap.map((g, t) => `<div class="co-t${t === 0 ? ' atas' : ''}${g.length > 1 ? ' ramai' + (g.length <= 5 ? ' cabang' : '') : ''}">${g.map(a => `<div class="co-s">${kad(a)}</div>`).join('')}</div>`).join('')}</section>`
+          : `<div class="em">${KOSONG}<p>Senarai jawatankuasa belum diisi.${AD ? ' Tekan <b>+ Tambah</b>.' : ''}</p></div>`);
+    };
+    /* kecilkan gambar QR dalam pelayar supaya ringan disimpan */
+    const kecilQr = (f, lutsinar) => new Promise((ok, no) => {
+      if (!/^image\/(png|jpeg)$/.test(f.type)) return no(new Error('Pilih gambar JPG atau PNG'));
+      const u = URL.createObjectURL(f), im = new Image();
+      im.onerror = () => { URL.revokeObjectURL(u); no(new Error('Gambar tidak dapat dibaca')); };
+      im.onload = () => {
+        URL.revokeObjectURL(u);
+        for (const [had, q] of (lutsinar ? [[800, 0], [700, 0], [600, 0], [450, 0]] : [[800, 0], [800, .92], [700, .85], [600, .8], [450, .75]])) {
+          const k = Math.min(1, had / Math.max(im.width, im.height)), c = document.createElement('canvas');
+          c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+          const g = c.getContext('2d'); if (!lutsinar) { g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); } g.drawImage(im, 0, 0, c.width, c.height);
+          const d = q ? c.toDataURL('image/jpeg', q) : c.toDataURL('image/png');
+          if (d.length <= 90000) return ok(d);
+        }
+        no(new Error('Gambar terlalu besar. Potong (crop) bahagian QR sahaja.'));
+      };
+      im.src = u;
+    });
+    /* ===== Tetapan Madrasah (pentadbir): alamat, Guru Besar, pendaftaran dan bank ===== */
+    V.tet = async () => {
+      const c = T.cfg, F = [['alamat', 'Alamat penuh madrasah', 'textarea'], ['guruBesar', 'Nama Guru Besar'], ['kodSekolah', 'Kod sekolah'], ['noDaftar', 'Nombor pendaftaran (pilihan)'], ['telefon', 'No. telefon madrasah']],
+        B = [['bankNama', 'Nama bank'], ['noAkaun', 'Nombor akaun'], ['namaAkaun', 'Nama pemegang akaun'], ['qr', 'Atau pautan gambar QR (https, pilihan)']];
+      const inp = ([k, l, t]) => `<label>${l}${t === 'textarea' ? `<textarea name="${k}">${esc(c[k])}</textarea>` : `<input name="${k}" value="${esc(k === 'qr' ? c.qrPautan || '' : c[k])}">`}</label>`;
+      let qrData = '';
+      const capKotak = (k, tajuk, ada) => `<div class="qrk cap"><b>${tajuk}</b><div id="${k}p"><span>${ada ? 'Memuatkan…' : 'Belum ada gambar'}</span></div><label>Pilih gambar (PNG berlatar lutsinar paling cantik)<input type="file" id="${k}f" accept="image/png,image/jpeg"></label>${ada ? `<label class="ck"><input type="checkbox" name="${k}Buang" value="1"> Buang gambar ini</label>` : ''}</div>`;
+      const qrKotak = `<div class="qrk"><b>Gambar DuitNow QR</b><div id="qrp">${c.qr ? `<img src="${esc(c.qr)}" alt="DuitNow QR">` : '<span>Belum ada gambar QR</span>'}</div><label>Pilih gambar (JPG / PNG)<input type="file" id="qrf" accept="image/png,image/jpeg"></label>${c.qrDimuatNaik ? '<label class="ck"><input type="checkbox" name="qrBuang" value="1"> Buang gambar yang telah dimuat naik</label>' : ''}<small>Tekan Simpan selepas memilih gambar. QR akan terpapar pada halaman bayaran yuran.</small></div>`;
+      $('#main').innerHTML = `<h2>Tetapan Madrasah</h2><p class="nt">Maklumat ini dipaparkan secara automatik pada resit, slip peperiksaan dan halaman bayaran yuran. Ruang yang dibiarkan kosong tidak dipaparkan.</p>
+        <form id="tf" class="tetf"><section class="pn"><h3>Maklumat Madrasah</h3><p><b>${esc(c.org)}</b><br><small>${esc(c.hubungi)}</small></p>${F.map(inp).join('')}</section>
+        <section class="pn"><h3>Maklumat Bank</h3>${B.slice(0, 3).map(inp).join('')}${qrKotak}${inp(B[3])}<p class="em">Nama bank, nombor akaun dan nama pemegang mesti diisi bersama.</p></section>
+        <section class="pn"><h3>Pengesahan Resit</h3><p class="nt">Cop dan tandatangan ini disimpan di dalam sistem dan hanya dipaparkan pada resit.</p>${capKotak('cop', 'Cop rasmi madrasah', c.adaCop)}${capKotak('ttd', 'Tandatangan Guru Besar', c.adaTtd)}</section>
+        <div class="bts"><button class="p">Simpan</button></div></form>`;
+      const cap = {};
+      ['cop', 'ttd'].forEach(k => { $('#' + k + 'f').onchange = e => { const f = e.target.files[0]; delete cap[k]; if (!f) return; go(async () => { try { cap[k] = await kecilQr(f, true); } catch (x) { e.target.value = ''; throw x; } $('#' + k + 'p').innerHTML = `<img src="${cap[k]}" alt="">`; }); }; });
+      if (c.adaCop || c.adaTtd) go(async () => { const g = await call('tetapan.cap'); for (const k of ['cop', 'ttd']) if (g[k] && !cap[k] && $('#' + k + 'p')) $('#' + k + 'p').innerHTML = `<img src="${esc(g[k])}" alt="">`; });
+      $('#qrf').onchange = e => { const f = e.target.files[0]; qrData = ''; if (!f) return; go(async () => { try { qrData = await kecilQr(f); } catch (x) { e.target.value = ''; throw x; } $('#qrp').innerHTML = `<img src="${qrData}" alt="DuitNow QR">`; }); };
+      $('#tf').onsubmit = e => { e.preventDefault(); const o = Object.fromEntries(new FormData(e.target)); for (const k in cap) { o[k + 'Data'] = cap[k]; delete o[k + 'Buang']; } if (qrData) { o.qrData = qrData; delete o.qrBuang; } go(async () => { T.cfg = await call('tetapan.save', o); toast('Tetapan disimpan'); V.tet(); }); };
+    };
+    /* ===== Cuti guru: CRK (sebab wajib) dan MC (sebab pilihan), dengan kuota setiap guru ===== */
+    V.cuti = async () => {
+      const AD = T.u.peranan === 'Pentadbir', [r, bk] = await Promise.all([D('cuti.list'), D('cuti.baki')]);
+      const bknya = id => bk.find(b => b.guruId === id);
+      const sisa = (v, g) => v === '' ? '<span class="em">Belum ditetapkan</span>' : `<b class="${+v < 0 ? 'mer' : ''}">${v}</b> hari`;
+      const tile = (j, had, guna, baki) => `<div class="cbk cbk-${j}"><small>Baki ${j}</small><b>${baki === '' ? '—' : baki}</b><span>${had === '' ? 'Kuota belum ditetapkan' : 'daripada ' + had + ' hari'} • diguna ${guna}</span></div>`;
+      ACT.cn = () => form('Mohon Cuti', [
+        { t: 'note', l: '<b>CRK</b>: sebab wajib. <b>MC</b>: ' + (T.cfg.mcWajib ? 'wajib lampirkan surat atau gambar MC' : 'lampiran pilihan') + '. Sebab MC adalah pilihan.' },
+        { k: 'jenis', l: 'Jenis cuti', t: 'select', o: [['CRK', 'Cuti CRK (sebab wajib)'], ['MC', 'MC (surat / gambar MC)']] },
+        { k: 'mula', l: 'Tarikh mula', t: 'date', v: td(), r: 1 }, { k: 'tamat', l: 'Tarikh tamat', t: 'date', v: td(), r: 1 },
+        { k: 'sebab', l: 'Sebab (wajib untuk CRK; pilihan untuk MC)', t: 'textarea' },
+        { k: 'fail', l: 'Lampiran surat / gambar MC (PDF/JPG/PNG, maks 3MB)', t: 'file' }
+      ], async o => {
+        const f = o.fail;
+        if (o.jenis === 'MC' && T.cfg.mcWajib && !f) throw new Error('Sila lampirkan surat atau gambar MC');
+        if (f && f.size > 3e6) throw new Error('Lampiran melebihi 3MB');
+        await call('cuti.mohon', { jenis: o.jenis, mula: o.mula, tamat: o.tamat, sebab: o.sebab, ...(f ? { nama: f.name, mime: f.type, data: await b64(f) } : {}) });
+        toast('Permohonan cuti dihantar'); V.cuti(); return true;
+      });
+      ACT.cb = d => go(async () => { await call('cuti.batal', { id: r[d.i].id }); toast('Permohonan dibatalkan'); V.cuti(); });
+      const dec = lulus => d => {
+        const x = r[d.i], b = bknya(x.guruId), baki = b ? b[x.jenis === 'MC' ? 'bakiMc' : 'bakiCrk'] : '';
+        form((lulus ? 'Lulus' : 'Tolak') + ' cuti — ' + esc(x.guru), [{ t: 'note', l: esc(x.jenis) + ': ' + esc(x.mula) + ' hingga ' + esc(x.tamat) + ' (' + x.bilHari + ' hari)<br>Sebab: ' + esc(x.sebab || '-') + (x.lampiran ? '<br><a href="' + esc(x.lampiran) + '" target="_blank">📎 Lihat lampiran MC</a>' : '') },
+          ...(baki === '' ? [] : [{ t: 'note', c: lulus && x.bilHari > baki ? 'am' : 'ok', l: 'Baki ' + esc(x.jenis) + ' semasa: <b>' + baki + ' hari</b>' + (lulus && x.bilHari > baki ? '<br>Permohonan ini <b>melebihi baki</b>.' : '') }]),
+          { k: 'catatan', l: lulus ? 'Catatan (pilihan)' : 'Sebab penolakan', t: 'textarea' }], async o => { await call('cuti.decide', { id: x.id, lulus, catatan: o.catatan }); toast('Keputusan disimpan'); V.cuti(); return true; });
+      };
+      ACT.cl = dec(true); ACT.ct = dec(false);
+      ACT.ce = d => { const x = r[d.i]; form('Edit cuti — ' + esc(x.guru), [{ k: 'jenis', l: 'Jenis cuti', t: 'select', o: ['CRK', 'MC'], v: x.jenis }, { k: 'mula', l: 'Tarikh mula', t: 'date', v: x.mula, r: 1 }, { k: 'tamat', l: 'Tarikh tamat', t: 'date', v: x.tamat, r: 1 }, { k: 'sebab', l: 'Sebab', t: 'textarea', v: x.sebab }, { k: 'status', l: 'Status', t: 'select', o: ['Menunggu', 'Diluluskan', 'Ditolak', 'Dibatalkan'], v: x.status }, { k: 'catatan', l: 'Catatan', t: 'textarea', v: x.catatan }], async o => { await call('cuti.edit', { id: x.id, ...o }); toast('Cuti dikemas kini'); V.cuti(); return true; }); };
+      ACT.cx = d => { const x = r[d.i]; if (confirm('Padam rekod cuti ' + x.guru + ' (' + x.mula + ')?')) go(async () => { await call('cuti.del', { id: x.id }); toast('Rekod dipadam'); V.cuti(); }); };
+      ACT.cq = d => { const b = bknya(d.id); form('Kuota cuti ' + b.tahun + ' — ' + esc(b.guru), [{ k: 'crk', l: 'Bilangan CRK setahun (hari)', t: 'number', v: b.crk }, { k: 'mc', l: 'Bilangan MC setahun (hari)', t: 'number', v: b.mc }, { t: 'note', l: 'Baki dikira automatik daripada cuti yang diluluskan.' }], async o => { await call('cuti.kuota', { guruId: b.guruId, crk: o.crk, mc: o.mc }); toast('Kuota disimpan'); V.cuti(); return true; }); };
+      const np = r.filter(x => x.status === 'Menunggu').length;
+      const atas = AD ? `<h3>Kuota &amp; baki cuti guru ${bk[0] ? bk[0].tahun : Y}</h3>` + tbl([['guru', 'Guru'], ['crk', 'Baki CRK', b => sisa(b.bakiCrk) + (b.crk === '' ? '' : `<br><small>daripada ${b.crk} • diguna ${b.gunaCrk}</small>`)], ['mc', 'Baki MC', b => sisa(b.bakiMc) + (b.mc === '' ? '' : `<br><small>daripada ${b.mc} • diguna ${b.gunaMc}</small>`)]], bk, b => `<button data-a="cq" data-id="${b.guruId}">✎ Edit kuota</button>`)
+        : (bk[0] ? `<div class="cbks">${tile('CRK', bk[0].crk, bk[0].gunaCrk, bk[0].bakiCrk)}${tile('MC', bk[0].mc, bk[0].gunaMc, bk[0].bakiMc)}</div>` : '');
+      $('#main').innerHTML = `<div class="bar"><h2>${AD ? 'Cuti Guru' : 'Cuti Saya'}</h2>${AD ? '' : '<button class="p" data-a="cn">+ Mohon Cuti</button>'}</div>${AD && np ? `<p class="nt">${np} permohonan menunggu keputusan.</p>` : ''}` + atas + '<h3>Permohonan</h3>' +
+        tbl([...(AD ? [['guru', 'Guru']] : []), ['jenis', 'Jenis'], ['mula', 'Tempoh', x => esc(x.mula) + (x.tamat !== x.mula ? ' – ' + esc(x.tamat) : '') + '<br><small>' + x.bilHari + ' hari</small>'], ['sebab', 'Sebab', x => esc(x.sebab || '-')], ['lampiran', 'Lampiran', x => x.lampiran ? (AD ? `<a href="${esc(x.lampiran)}" target="_blank">📎 Lihat</a>` : '✓ dimuat naik') : '-'], ['status', 'Status', x => chip(x.status) + (x.catatan ? '<br><small>' + esc(x.catatan) + '</small>' : '')]], r,
+          (x, i) => AD ? (x.status === 'Menunggu' ? `<button class="p" data-a="cl" data-i="${i}">Lulus</button><button class="d" data-a="ct" data-i="${i}">Tolak</button>` : '') + `<button data-a="ce" data-i="${i}">✎ Edit</button><button class="d" data-a="cx" data-i="${i}">Padam</button>` : x.status === 'Menunggu' ? `<button data-a="cb" data-i="${i}">Batal</button>` : '');
+    };
+    /* ===== Jadual mingguan formal: grid (komputer) / senarai ikut hari (telefon). Dikongsi jadual guru & murid ===== */
+    function gridJadual(r, o) {
+      const semua = T.cfg.hari, kini = semua[(new Date().getDay() + 6) % 7];
+      const hari = semua.filter((h, i) => i < 5 || r.some(x => x.hari === h));
+      r = r.map(x => ({ ...x, mula: hm(x.mula), tamat: hm(x.tamat) }));
+      const masa = [...new Set(r.map(x => x.mula + '|' + x.tamat))].sort();
+      const ikut = h => r.filter(x => x.hari === h).sort((p, q) => String(p.mula).localeCompare(q.mula));
+      const slot = x => `<div class="jw-s ${o.kls(x)}"><b>${esc(o.tajuk(x))}</b>${o.sub(x) ? `<small>${esc(o.sub(x))}</small>` : ''}</div>`;
+      const julat = h => { const a = ikut(h); return a.length ? jj12(a[0].mula, a.map(x => x.tamat).sort().pop()) : ''; };
+      const kepala = h => `${h}${h === kini ? '<em>HARI INI</em>' : ''}${o.balik && julat(h) ? `<small>${esc(julat(h))}</small>` : ''}`;
+      return `<div class="jw">
+        <div class="jw-g"><table><thead><tr><th>MASA</th>${hari.map(h => `<th${h === kini ? ' class="jw-kini"' : ''}>${kepala(h)}</th>`).join('')}</tr></thead>
+          <tbody>${masa.map(m => { const [a, z] = m.split('|'); return `<tr><th class="jw-ms"><b>${esc(j12(a))}</b><span>hingga</span><b>${esc(j12(z))}</b></th>${hari.map(h => `<td${h === kini ? ' class="jw-kini"' : ''}>${r.filter(x => x.hari === h && x.mula === a && x.tamat === z).map(slot).join('') || '<i aria-hidden="true">–</i>'}</td>`).join('')}</tr>`; }).join('')}</tbody></table></div>
+        <div class="jw-m">${hari.map(h => `<section class="${h === kini ? 'jw-kini' : ''}"><h4>${kepala(h)}</h4>${ikut(h).map(x => `<div class="jw-b"><time>🕒 ${esc(jj12(x.mula, x.tamat))}</time>${slot(x)}</div>`).join('') || '<p>Tiada kelas</p>'}</section>`).join('')}</div></div>`;
+    }
+    // Masa jadual: '14:30', '1899-12-30 14:30:00' atau '1899-12-30T06:30:00.000Z' -> '14:30'; dipapar 12 jam: '2:30 p.m.'
+    function hm(t) { t = String(t == null ? '' : t).trim(); const m = t.match(/(?:^|[ T])(\d{1,2}):(\d{2})/) || t.match(/^(\d{1,2}):(\d{2})/); return m ? ('0' + m[1]).slice(-2) + ':' + m[2] : t; }
+    function j12(t) { const v = hm(t), m = v.match(/^(\d{2}):(\d{2})$/); if (!m) return v; const h = +m[1]; return (h % 12 || 12) + ':' + m[2] + (h < 12 ? ' a.m.' : ' p.m.'); }
+    const jj12 = (a, z) => j12(a) + ' – ' + j12(z);
+    const minit = t => { t = hm(t); return +t.slice(0, 2) * 60 + +t.slice(3, 5); };
+    function jadualMinggu(r) {
+      const jam = Math.round(r.reduce((a, x) => a + minit(x.tamat) - minit(x.mula), 0) / 6) / 10;
+      return `<div class="jw-r"><span>SLOT SEMINGGU <b>${r.length}</b></span><span>JAM MENGAJAR <b>${jam}</b></span>${['KAFA'].filter(j => r.some(x => x.jenis === j)).map(j => `<span class="jw-l jw-${j}">${j}</span>`).join('')}</div>` +
+        gridJadual(r, { kls: x => 'jw-' + esc(x.jenis), tajuk: x => x.kelas || x.jenis, sub: x => x.jenis + (x.catatan ? ' • ' + x.catatan : '') });
+    }
+    function jadualMurid(r) {
+      return gridJadual(r, { balik: true, kls: x => x.subjek === 'Rehat' ? 'jw-Rehat' : 'jw-KAFA', tajuk: x => x.subjek, sub: () => '' });
+    }
+    /* ===== Jadual KAFA murid: ibu bapa lihat, pentadbir urus ===== */
+    V.jkafa = async () => {
+      const AD = T.u.peranan === 'Pentadbir', [r, kf, st] = await Promise.all([D('jk.list'), D('kafa.list'), AD ? [] : D('stu.list')]);
+      const nama = id => { const k = kf.find(x => x.id === id); return k ? kfl(k) : ''; };
+      if (!AD) {
+        const anak = st.filter(s => s.aktif === 'Ya' && s.kelasKafa);
+        $('#main').innerHTML = '<h2>Jadual KAFA Anak</h2>' + (anak.map(s => { const a = r.filter(x => x.kelasKafa === s.kelasKafa); return `<h3>${esc(s.nama)} <small>${esc(nama(s.kelasKafa))}</small></h3>` + (a.length ? jadualMurid(a) : '<p class="em">Jadual kelas ini belum diisi oleh pentadbir.</p>'); }).join('') || '<p class="em">Tiada anak aktif dalam kelas KAFA.</p>');
+        return;
+      }
+      const pilihan = kf.map(k => [k.id, kfl(k)]);
+      const kini = () => $('#jkk').value;
+      const f = (x = {}) => [{ k: 'hari', l: 'Hari', t: 'select', o: T.cfg.hari, v: x.hari }, { k: 'mula', l: 'Waktu mula', t: 'time', v: hm(x.mula), r: 1 }, { k: 'tamat', l: 'Waktu tamat', t: 'time', v: hm(x.tamat), r: 1 }, { k: 'subjek', l: 'Subjek', t: 'select', o: T.cfg.subjekJadual, v: x.subjek }];
+      const semula = async id => { V.jkafa.k = id; await V.jkafa(); };
+      const simpan = id => async o => { const k = kini(); await call('jk.save', { ...o, id, kelasKafa: k }); semula(k); return true; };
+      ACT.jka = () => form('Tambah Waktu: ' + nama(kini()), f(), simpan(''));
+      ACT.jke = d => { const x = r.find(y => y.id === d.id); form('Sunting Waktu', f(x), simpan(x.id)); };
+      ACT.jkd = d => go(async () => { const k = kini(); await call('jk.del', { id: d.id }); toast('Dipadam'); semula(k); });
+      ACT.jks = () => form('Salin Jadual ke Kelas Lain', [{ t: 'note', l: 'Jadual ' + esc(nama(kini())) + ' akan disalin ke kelas yang masih kosong.' }, { k: 'ke', l: 'Kelas sasaran', t: 'select', o: pilihan.filter(x => x[0] !== kini()) }], async o => { await call('jk.copy', { dari: kini(), ke: o.ke }); toast('Jadual disalin'); semula(o.ke); return true; });
+      $('#main').innerHTML = `<div class="bar"><h2>Jadual KAFA Murid</h2><button data-a="jks">Salin ke kelas lain</button><button class="p" data-a="jka">+ Tambah Waktu</button></div><div class="row"><select id="jkk">${opt(pilihan, V.jkafa.k)}</select></div><div id="jkv"></div>`;
+      const lukis = () => { const a = r.filter(x => x.kelasKafa === kini()); $('#jkv').innerHTML = a.length ? jadualMurid(a) + tbl([['hari', 'Hari'], ['mula', 'Masa', x => esc(jj12(x.mula, x.tamat))], ['subjek', 'Subjek']], a, x => `<button data-a="jke" data-id="${x.id}">Sunting</button><button class="d" data-a="jkd" data-id="${x.id}">Padam</button>`) : '<p class="em">Belum ada jadual untuk kelas ini. Tekan + Tambah Waktu.</p>'; };
+      $('#jkk').onchange = () => { V.jkafa.k = kini(); lukis(); }; lukis();
+    };
+    /* Gambar telefon biasanya melebihi 3MB: kecilkan ke JPG (sisi terpanjang 1800px) sebelum dihantar. PDF dihantar seperti asal */
+    const kecilResit = f => !/^image\/(jpeg|png)$/.test(f.type) || f.size < 1e6 ? Promise.resolve(f) : new Promise((ok, no) => {
+      const im = new Image(), u = URL.createObjectURL(f);
+      im.onload = () => { const k = Math.min(1, 1800 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); c.toBlob(b => b ? ok(new File([b], f.name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' })) : no(new Error('Gambar tidak dapat diproses')), 'image/jpeg', .85); };
+      im.onerror = () => no(new Error('Gambar tidak dapat dibaca')); im.src = u;
+    });
+    /* ===== Resit pembelian (Guru & Pentadbir) ===== */
+    V.blj = async () => {
+      const AD = T.u.peranan === 'Pentadbir' || !!T.u.bendahari, r = await D('blj.list');
+      const jumlah = f => RM(r.filter(f).reduce((a, x) => a + (+x.jumlah || 0), 0));
+      ACT.bla = () => form('Muat Naik Resit Pembelian', [
+        { k: 'jenis', l: 'Jenis', t: 'select', o: [['Tuntutan', 'Guna duit sendiri (mohon claim)'], ['Duit KAFA', 'Guna duit KAFA (bukti perbelanjaan)']] },
+        { k: 'program', l: 'Nama Program', r: 1 }, { k: 'tarikh', l: 'Tarikh', t: 'date', v: td(), r: 1 }, { k: 'jumlah', l: 'Jumlah (RM)', t: 'number', r: 1 },
+        { k: 'resit', l: 'Resit (gambar JPG / PNG, atau PDF maks 3MB)', t: 'file', r: 1 }
+      ], async o => {
+        if (!o.resit) throw new Error('Pilih fail resit'); const f = await kecilResit(o.resit); if (f.size > 3e6) throw new Error('Fail melebihi 3MB');
+        await call('blj.save', { jenis: o.jenis, program: o.program, tarikh: o.tarikh, jumlah: o.jumlah, nama: f.name, mime: f.type, data: await b64(f) });
+        toast('Resit disimpan'); V.blj(); return true;
+      });
+      const tukar = (id, status, catatan, akaun) => call('blj.status', { id, status, catatan, akaun }).then(() => { toast('Status dikemas kini'); V.blj(); return true; });
+      ACT.bll = d => go(() => tukar(d.id, 'Diluluskan'));
+      ACT.blp = d => form('Tanda Tuntutan Dibayar', [{ t: 'note', l: 'Bayaran balik ini akan direkod sebagai <b>wang keluar</b> dalam Buku Tunai secara automatik.' }, { k: 'akaun', l: 'Dibayar daripada akaun', t: 'select', o: [['Bank', 'Bank'], ['Tunai', 'Tunai']] }], o => tukar(d.id, 'Sudah Dibayar', '', o.akaun));
+      ACT.blt = d => form('Tolak Tuntutan', [{ k: 'catatan', l: 'Sebab', t: 'textarea' }], o => tukar(d.id, 'Ditolak', o.catatan));
+      ACT.ble = d => { const x = r.find(a => a.id === d.id); form('Edit Resit Pembelian', [{ k: 'program', l: 'Nama Program', v: x.program, r: 1 }, { k: 'tarikh', l: 'Tarikh', t: 'date', v: x.tarikh, r: 1 }, { k: 'jumlah', l: 'Jumlah (RM)', t: 'number', v: x.jumlah, r: 1 }, { k: 'catatan', l: 'Catatan', t: 'textarea', v: x.catatan }], async o => { await call('blj.edit', { id: x.id, ...o }); toast('Dikemas kini'); V.blj(); return true; }); };
+      ACT.blx = d => { const x = r.find(a => a.id === d.id); if (confirm('Padam resit "' + x.program + '" ' + RM(x.jumlah) + '? Rekod Buku Tunai yang berkaitan turut dibatalkan.')) go(async () => { await call('blj.del', { id: x.id }); toast('Rekod dipadam'); V.blj(); }); };
+      ACT.blb = d => go(async () => { await call('blj.batal', { id: d.id }); toast('Dibatalkan'); V.blj(); });
+      const btn = (a, id, l, k) => `<button class="${k || ''}" data-a="${a}" data-id="${id}">${l}</button>`;
+      $('#main').innerHTML = `<div class="bar"><h2>Resit Pembelian</h2><button class="p" data-a="bla">+ Muat Naik Resit</button></div>
+        <div class="jw-r"><span>TUNTUTAN MENUNGGU <b>${jumlah(x => x.status === 'Menunggu')}</b></span><span>LULUS, BELUM DIBAYAR <b>${jumlah(x => x.status === 'Diluluskan')}</b></span><span>TUNTUTAN DIBAYAR <b>${jumlah(x => x.status === 'Sudah Dibayar')}</b></span><span>DIBELANJA DUIT KAFA <b>${jumlah(x => x.status === 'Direkodkan')}</b></span></div>` +
+        tbl([...(AD ? [['oleh', 'Oleh']] : []), ['program', 'Nama Program'], ['tarikh', 'Tarikh'], ['jumlah', 'Jumlah', x => RM(x.jumlah)], ['fail', 'Resit', x => !x.fail ? '-' : AD ? `<a href="${esc(x.fail)}" target="_blank" rel="noopener">Lihat resit</a>` : 'Dimuat naik'], ['jenis', 'Jenis', x => x.jenis === 'Tuntutan' ? 'Claim' : 'Duit KAFA'], ['status', 'Status', x => chip(x.status) + (x.catatan ? '<br><small>' + esc(x.catatan) + '</small>' : '')]], r,
+          x => (AD && x.olehId !== T.u.id && x.status === 'Menunggu' ? btn('bll', x.id, 'Lulus', 'p') + btn('blt', x.id, 'Tolak', 'd') : '') + (AD && x.olehId !== T.u.id && x.status === 'Diluluskan' ? btn('blp', x.id, 'Tanda dibayar', 'p') : '') + (x.olehId === T.u.id && ['Menunggu', 'Direkodkan'].includes(x.status) ? btn('blb', x.id, 'Batal') : '') + (T.u.peranan === 'Pentadbir' ? btn('ble', x.id, '✎ Edit') + btn('blx', x.id, 'Padam', 'd') : ''));
+    };
+    /* ===== Buku Tunai (Pentadbir & Guru Bendahari) ===== */
+    V.bt = async () => {
+      T.btMod = T.btMod || 'bulan'; T.btB = T.btB || td().slice(0, 7); T.btY = T.btY || Y;
+      const q = T.btMod === 'tahun' ? { mod: 'tahun', tahun: T.btY } : { mod: 'bulan', bulan: T.btB };
+      const k = await call('bt.buku', q), MB = ['Januari', 'Februari', 'Mac', 'April', 'Mei', 'Jun', 'Julai', 'Ogos', 'September', 'Oktober', 'November', 'Disember'];
+      const n2 = v => (+v || 0).toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), nb = v => `<span class="${+v < -0.001 ? 'neg' : ''}">${n2(v)}</span>`;
+      const tempoh = T.btMod === 'tahun' ? 'Tahun ' + T.btY : 'Bulan ' + MB[+T.btB.slice(5) - 1] + ' ' + T.btB.slice(0, 4);
+      const akaun = x => x.jenis === 'Pindahan' ? esc(x.akaun) + ' → ' + esc(x.ke) : esc(x.akaun);
+      const butir = x => `<span class="bx">${esc(x.butiran)}</span>${x.sumber !== 'Manual' ? '<span class="tag">Automatik</span>' : ''}${x.status !== 'Aktif' ? '<span class="tag bt0">Dibatalkan</span>' : ''}<small>${esc(x.kategori)}${x.jenis === 'Pindahan' ? ' • ' + RM(x.jumlah) : ''}${x.lampiran ? ` • <a href="${esc(x.lampiran)}" target="_blank" rel="noopener">Lampiran</a>` : ''}</small>${x.status !== 'Aktif' ? `<small>Sebab batal: ${esc(x.sebab)} (${esc(x.olehBatal)})</small>` : ''}`;
+      const baris = (pr, x, i) => `<tr class="${x.status !== 'Aktif' ? 'btl' : ''}"><td>${esc(tglM(x.tarikh))}</td><td>${pr ? esc(x.butiran) + (x.status !== 'Aktif' ? ' [DIBATALKAN: ' + esc(x.sebab) + ']' : '') : butir(x)}</td><td>${esc(x.rujukan || '')}</td><td>${akaun(x)}</td><td class="n">${x.jenis === 'Masuk' ? n2(x.jumlah) : ''}</td><td class="n">${x.jenis === 'Keluar' ? n2(x.jumlah) : ''}</td><td class="n">${nb(x.bakiTunai + x.bakiBank)}</td>${pr ? '' : `<td>${esc(x.oleh)}</td><td>${x.status === 'Aktif' ? `<button class="d" data-a="btb" data-i="${i}">Batal</button>` : ''}${T.u.peranan === 'Pentadbir' && x.sumber === 'Manual' ? `<button data-a="bte" data-i="${i}">✎ Edit</button><button class="d" data-a="btd" data-i="${i}">Padam</button>` : ''}</td>`}</tr>`;
+      const jadual = pr => `<table class="${pr ? '' : 'btb'}"><thead><tr><th>Tarikh</th><th>Butiran</th><th>Rujukan</th><th>Akaun</th><th class="n">Debit / Masuk (RM)</th><th class="n">Kredit / Keluar (RM)</th><th class="n">Baki Bank</th>${pr ? '' : '<th>Direkod</th><th></th>'}</tr></thead><tbody>
+        <tr class="bwa"><td></td><td><b>Baki dibawa ke hadapan</b></td><td></td><td></td><td></td><td></td><td class="n"><b>${nb(k.dibawa.tunai + k.dibawa.bank)}</b></td>${pr ? '' : '<td></td><td></td>'}</tr>
+        ${k.baris.map((x, i) => baris(pr, x, i)).join('')}
+        <tr class="jum"><td colspan="4"><b>Jumlah tempoh ini</b></td><td class="n">${n2(k.masuk)}</td><td class="n">${n2(k.keluar)}</td><td class="n">${nb(k.akhirBaki.tunai + k.akhirBaki.bank)}</td>${pr ? '' : '<td></td><td></td>'}</tr></tbody></table>`;
+      const tl = (v, l, sub) => `<div class="tile"><b>${RM(v)}</b><span>${l}</span>${sub ? `<small>${sub}</small>` : ''}</div>`;
+      $('#main').innerHTML = `<div class="bar"><h2>Buku Tunai</h2><span class="bts"><button class="p" data-a="btm">+ Debit (Wang Masuk)</button><button class="p" data-a="btk">− Kredit (Wang Keluar)</button><button data-a="btp">⇄ Pindahan Tunai/Bank</button></span></div>
+        <div class="frw"><select id="btMod" aria-label="Tempoh">${opt([['bulan', 'Bulanan'], ['tahun', 'Tahunan']], T.btMod)}</select>${T.btMod === 'tahun' ? `<input id="btY" type="number" min="2000" max="2099" value="${esc(T.btY)}" aria-label="Tahun">` : `<input id="btB" type="month" value="${esc(T.btB)}" aria-label="Bulan">`}<button data-a="btc">🖨 Cetak A4</button><button data-a="btx">CSV</button></div>
+        <div class="tiles btt">${tl(k.dibawa.tunai + k.dibawa.bank, 'Baki dibawa')}${tl(k.masuk, 'Jumlah debit (wang masuk)')}${tl(k.keluar, 'Jumlah kredit (wang keluar)')}${tl(k.akhirBaki.tunai + k.akhirBaki.bank, 'Baki akhir')}</div>
+        <h3 class="bth">${esc(tempoh)}</h3><div class="tw">${jadual(false)}</div>
+        <p class="nt">Terimaan yuran yang disahkan dan resit pembelian yang dibayar direkod <b>secara automatik</b>. Rekod yang salah <b>dibatalkan dengan sebab</b>: ia tidak lagi dipaparkan atau dicetak, tetapi catatannya kekal dalam Audit.</p>`;
+      $('#btMod').onchange = e => { T.btMod = e.target.value; go(V.bt); };
+      if ($('#btB')) $('#btB').onchange = e => { if (e.target.value) { T.btB = e.target.value; go(V.bt); } };
+      if ($('#btY')) $('#btY').onchange = e => { T.btY = +e.target.value || Y; go(V.bt); };
+      const lamp = { k: 'lampiran', l: 'Lampiran (pilihan: resit / slip, PDF/JPG/PNG, maks 3MB)', t: 'file' };
+      const hantar = async (a, o) => {
+        const f = o.lampiran, q = { ...o }; delete q.lampiran;
+        if (f) { if (f.size > 3e6) throw new Error('Lampiran melebihi 3MB'); Object.assign(q, { nama: f.name, mime: f.type, data: await b64(f) }); }
+        await call(a, q); toast('Rekod disimpan dalam Buku Tunai'); V.bt(); return true;
+      };
+      const catat = (jenis, kat) => form(jenis === 'Masuk' ? 'Debit — Wang Masuk' : 'Kredit — Wang Keluar', [
+        { t: 'note', l: 'Rekod akan dicatat dalam Buku Tunai dan Audit. Jika tersilap, batalkan dengan menyatakan sebab: rekod tidak lagi dipaparkan atau dicetak.' },
+        { k: 'tarikh', l: 'Tarikh', t: 'date', v: td(), r: 1 },
+        { k: 'akaun', l: 'Akaun', t: 'select', o: ['Tunai', 'Bank'] },
+        { k: 'kategori', l: 'Kategori', t: 'select', o: kat },
+        { k: 'butiran', l: 'Butiran', r: 1 },
+        { k: 'rujukan', l: 'No. rujukan / resit / baucar' },
+        { k: 'jumlah', l: 'Jumlah (RM)', t: 'number', r: 1 }, lamp
+      ], o => hantar(jenis === 'Masuk' ? 'bt.masuk' : 'bt.keluar', o));
+      ACT.btm = () => catat('Masuk', k.katMasuk);
+      ACT.btk = () => catat('Keluar', k.katKeluar);
+      ACT.btp = () => form('Pindahan Tunai/Bank', [
+        { t: 'note', l: 'Contoh: wang tunai yuran yang dimasukkan ke akaun bank, atau pengeluaran tunai daripada bank. Pindahan tidak mengubah jumlah keseluruhan, hanya baki Tunai dan Bank.' },
+        { k: 'tarikh', l: 'Tarikh', t: 'date', v: td(), r: 1 },
+        { k: 'akaun', l: 'Daripada akaun', t: 'select', o: [['Tunai', 'Tunai'], ['Bank', 'Bank']] },
+        { k: 'ke', l: 'Ke akaun', t: 'select', o: [['Bank', 'Bank'], ['Tunai', 'Tunai']] },
+        { k: 'jumlah', l: 'Jumlah (RM)', t: 'number', r: 1 },
+        { k: 'rujukan', l: 'No. rujukan / slip deposit' },
+        { k: 'butiran', l: 'Catatan (pilihan)' }, lamp
+      ], o => hantar('bt.pindah', o));
+      ACT.bte = d => { const x = k.baris[d.i], P = x.jenis === 'Pindahan'; form('Edit Rekod Buku Tunai', [{ k: 'tarikh', l: 'Tarikh', t: 'date', v: x.tarikh, r: 1 }, { k: 'akaun', l: P ? 'Daripada akaun' : 'Akaun', t: 'select', o: ['Tunai', 'Bank'], v: x.akaun }, ...(P ? [{ k: 'ke', l: 'Ke akaun', t: 'select', o: ['Bank', 'Tunai'], v: x.ke }] : [{ k: 'kategori', l: 'Kategori', t: 'select', o: x.jenis === 'Masuk' ? k.katMasuk : k.katKeluar, v: x.kategori }]), { k: 'butiran', l: 'Butiran', v: x.butiran, r: 1 }, { k: 'rujukan', l: 'No. rujukan', v: x.rujukan }, { k: 'jumlah', l: 'Jumlah (RM)', t: 'number', v: x.jumlah, r: 1 }], async o => { await call('bt.edit', { id: x.id, ...o }); toast('Rekod dikemas kini'); V.bt(); return true; }); };
+      ACT.btd = d => { const x = k.baris[d.i]; if (confirm('Padam rekod "' + x.butiran + '" ' + RM(x.jumlah) + '?')) go(async () => { await call('bt.del', { id: x.id }); toast('Rekod dipadam'); V.bt(); }); };
+      ACT.btb = d => { const x = k.baris[d.i]; form('Batal Rekod Buku Tunai', [
+        { t: 'note', l: `<b>${esc(tglM(x.tarikh))}</b> • ${esc(x.jenis)} • ${akaun(x)} • <b>${RM(x.jumlah)}</b><br>${esc(x.butiran)}${x.sumber !== 'Manual' ? '<br>Rekod ini dijana secara automatik daripada sistem. Pembatalan tidak mengubah rekod asal (bayaran / tuntutan).' : ''}` },
+        { k: 'sebab', l: 'Sebab pembatalan (direkod dalam Audit)', t: 'textarea', r: 1 }
+      ], async o => { await call('bt.batal', { id: x.id, sebab: o.sebab }); toast('Rekod dibatalkan'); V.bt(); return true; }); };
+      ACT.btx = () => csv('buku-tunai-' + (T.btMod === 'tahun' ? T.btY : T.btB), [['tarikh', 'Tarikh'], ['jenis', 'Jenis'], ['butiran', 'Butiran'], ['kategori', 'Kategori'], ['rujukan', 'Rujukan'], ['akaunL', 'Akaun'], ['masuk', 'Debit / Masuk (RM)'], ['keluar', 'Kredit / Keluar (RM)'], ['baki', 'Baki Bank'], ['oleh', 'Direkod'], ['status', 'Status'], ['sebab', 'Sebab batal']],
+        [{ butiran: 'Baki dibawa ke hadapan', baki: k.dibawa.tunai + k.dibawa.bank }, ...k.baris.map(x => ({ ...x, baki: Math.round((x.bakiTunai + x.bakiBank) * 100) / 100, akaunL: x.jenis === 'Pindahan' ? x.akaun + ' -> ' + x.ke : x.akaun, masuk: x.jenis === 'Masuk' ? x.jumlah : '', keluar: x.jenis === 'Keluar' ? x.jumlah : '' })), { butiran: 'Jumlah tempoh ini', masuk: k.masuk, keluar: k.keluar, baki: k.akhirBaki.tunai + k.akhirBaki.bank }]);
+      ACT.btc = () => {
+        const c = T.cfg || {}, KS = 'kafa.btTt', sv = (() => { try { return JSON.parse(localStorage.getItem(KS) || '{}'); } catch (e) { return {}; } })();
+        const nilai = { pNama: sv.pNama || (T.u.bendahari ? T.u.nama : ''), pJaw: sv.pJaw || 'Guru Bendahari', pTkh: '', sNama: sv.sNama || c.guruBesar || '', sJaw: sv.sJaw || 'Guru Besar', sTkh: '' };
+        const ip = (k, ph) => `<input class="sgi" data-k="${k}" value="${esc(nilai[k])}" placeholder="${ph}" aria-label="${ph}">`;
+        const blok = (t, a) => `<div><div class="ln"></div><b>${t}</b><table class="sgt"><tr><td>Nama</td><td>:</td><td>${ip(a + 'Nama', 'Taip nama')}</td></tr><tr><td>Jawatan</td><td>:</td><td>${ip(a + 'Jaw', 'Taip jawatan')}</td></tr><tr><td>Tarikh</td><td>:</td><td>${ip(a + 'Tkh', 'dd/mm/yyyy')}</td></tr></table></div>`;
+        info('', `<p class="nt noprint">Ruang <b>Nama</b>, <b>Jawatan</b> dan <b>Tarikh</b> pada bahagian tandatangan boleh disunting sebelum dicetak. Nama dan jawatan disimpan untuk cetakan seterusnya.</p>
+        <div class="btpr"><div class="bkp"><img src="${IMG.logo}" alt="Logo sekolah"><div><h2>${esc(c.penuh || c.org || '')}</h2>${c.alamat ? `<p class="alm">${esc(c.alamat)}</p>` : ''}${c.kodSekolah ? `<p class="alm">Kod Sekolah: ${esc(c.kodSekolah)}</p>` : ''}</div>${IMG.logoKafa ? `<img src="${IMG.logoKafa}" alt="Logo KAFA">` : '<span></span>'}</div>
+        <h3>BUKU TUNAI</h3><p class="ttp">${esc(tempoh)} (${esc(tglM(k.mula))} hingga ${esc(tglM(k.akhir))})</p>
+        <table class="rgk"><tr><th>Baki dibawa</th><th>Jumlah debit (wang masuk)</th><th>Jumlah kredit (wang keluar)</th><th>Baki akhir</th></tr><tr><td>${RM(k.dibawa.tunai + k.dibawa.bank)}</td><td>${RM(k.masuk)}</td><td>${RM(k.keluar)}</td><td>${RM(k.akhirBaki.tunai + k.akhirBaki.bank)}</td></tr></table><br>
+        ${jadual(true)}
+        <div class="sgn">${blok('Disediakan oleh:', 'p')}${blok('Disemak dan disahkan oleh:', 's')}</div>
+        <p class="ft" style="margin-top:14px">Dicetak pada ${esc(tglM(td()))} daripada sistem ${esc(c.org || '')}.</p></div><div class="bt noprint"><button class="p" data-a="cetak">🖨 Cetak / Simpan PDF</button></div>`, 1);
+        $('#dlg').querySelectorAll('.sgi').forEach(e => e.oninput = () => { if (/Tkh$/.test(e.dataset.k)) return; sv[e.dataset.k] = e.value.trim(); try { localStorage.setItem(KS, JSON.stringify(sv)); } catch (x) {} });
+      };
+    };
+    /* ===== PDPA: Data Saya / Permohonan Data ===== */
+    V.pdpa = async () => {
+      const AD = T.u.peranan === 'Pentadbir', r = await D('pdpa.list');
+      const had = t => { const d = new Date(t + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + 21); return d.toISOString().slice(0, 10); };
+      ACT.pm = () => form('Permohonan Data Peribadi', [{ k: 'jenis', l: 'Jenis permohonan', t: 'select', o: ['Pembetulan', 'Pemadaman', 'Tarik balik persetujuan'] }, { k: 'butiran', l: 'Terangkan data yang terlibat (jangan taip No. KP penuh)', t: 'textarea' }, { t: 'note', l: 'Sesetengah rekod (cth. resit) mungkin perlu disimpan mengikut keperluan undang-undang.' }], async o => { await call('pdpa.mohon', o); toast('Permohonan dihantar'); V.pdpa(); return true; });
+      ACT.pg = () => go(async () => { const o = await call('pdpa.get'), a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(o, null, 2)], { type: 'application/json' })); a.download = 'data-saya.json'; a.click(); });
+      ACT.pk = d => form(d.l ? 'Tandakan Selesai' : 'Tolak Permohonan', [{ t: 'note', l: d.l ? 'Buat pembetulan / pemadaman sebenar dahulu, kemudian catatkan tindakan di sini.' : 'Nyatakan sebab penolakan.' }, { k: 'catatan', l: 'Catatan', t: 'textarea' }], async o => { await call('pdpa.decide', { id: r[d.i].id, lulus: !!d.l, catatan: o.catatan }); V.pdpa(); return true; });
+      $('#main').innerHTML = `<div class="bar"><h2>${AD ? 'Permohonan Data' : 'Data Saya'}</h2>${AD ? '' : '<button data-a="pg">⬇ Muat turun data saya</button><button class="p" data-a="pm">+ Permohonan</button>'}</div>` +
+        tbl([...(AD ? [['pemohon', 'Pemohon']] : []), ['jenis', 'Jenis'], ['butiran', 'Butiran'], ['tarikh', 'Tarikh', x => esc(x.tarikh) + (x.status === 'Menunggu' ? '<br><small>Tindakan sebelum ' + had(x.tarikh) + '</small>' : '')], ['status', 'Status', x => chip(x.status) + (x.catatan ? '<br><small>' + esc(x.catatan) + '</small>' : '')]], r,
+          AD ? (x, i) => x.status === 'Menunggu' ? `<button class="p" data-a="pk" data-i="${i}" data-l="1">Selesai</button><button class="d" data-a="pk" data-i="${i}">Tolak</button><button class="d" data-a="px" data-i="${i}">Padam</button>` : `<button class="d" data-a="px" data-i="${i}">Padam</button>` : null);
+      ACT.px = d => { if (confirm('Padam permohonan ini?')) go(async () => { await call('pdpa.del', { id: r[d.i].id }); toast('Permohonan dipadam'); V.pdpa(); }); };
+    };
+    /* ===== Jadual mengajar guru ===== */
+    V.jdl = async () => {
+      const AD = T.u.peranan === 'Pentadbir', [r, us] = await Promise.all([D('jdl.list'), AD ? D('users.list') : []]); let cur = r;
+      const gr = us.filter(x => x.peranan === 'Guru').map(x => [x.id, x.nama]);
+      const f = (x = {}) => [{ k: 'guruId', l: 'Guru', t: 'select', o: gr, v: x.guruId }, { k: 'hari', l: 'Hari', t: 'select', o: T.cfg.hari, v: x.hari }, { k: 'mula', l: 'Masa mula', t: 'time', v: hm(x.mula), r: 1 }, { k: 'tamat', l: 'Masa tamat', t: 'time', v: hm(x.tamat), r: 1 }, { k: 'kelas', l: 'Kelas / subjek (cth: Darjah 3 Firdaus)', v: x.kelas }, { k: 'catatan', l: 'Catatan', v: x.catatan }];
+      const sv = id => async o => { await call('jdl.save', { ...o, id }); V.jdl(); return true; };
+      ACT.ja = () => form('Tambah Slot Jadual', f(), sv('')); ACT.je = d => form('Sunting Slot', f(cur[d.i]), sv(cur[d.i].id));
+      ACT.jd = d => go(async () => { await call('jdl.del', { id: cur[d.i].id }); toast('Slot dipadam'); V.jdl(); });
+      if (!AD) {
+        $('#main').innerHTML = `<h2>Jadual Mengajar Saya</h2>` + (r.length ? jadualMinggu(r) : '<p class="em">Jadual anda belum ditetapkan oleh pentadbir.</p>');
+        return;
+      }
+      $('#main').innerHTML = `<div class="bar"><h2>Jadual Mengajar Guru</h2><button class="p" data-a="ja">+ Tambah Slot</button></div><div class="row"><select id="jg">${opt([['', 'Semua guru'], ...gr.map(x => [x[0], x[1].split(' — ')[0]])])}</select></div><p class="em">Pilih seorang guru untuk melihat jadual mingguannya.</p><div id="jw"></div><div id="jt"></div>`;
+      const draw = () => { const g = $('#jg').value; cur = r.filter(x => !g || x.guruId === g); $('#jw').innerHTML = g && cur.length ? jadualMinggu(cur) : ''; $('#jt').innerHTML = tbl([['guru', 'Guru'], ['hari', 'Hari'], ['mula', 'Masa', x => esc(jj12(x.mula, x.tamat))], ['kelas', 'Kelas'], ['catatan', 'Catatan']], cur, (x, i) => `<button data-a="je" data-i="${i}">Sunting</button><button class="d" data-a="jd" data-i="${i}">Padam</button>`) + `<p class="em">${cur.length} slot</p>`; };
+      $('#jg').onchange = draw; draw();
+    };
+    const T_dlm = () => document.body.classList.contains('dlm');
+    /* --- Latar 3D: bintang lapan (dua segi empat berlapis) berputar + lantai grid + paralaks tetikus --- */
+    (() => {
+      const sc = $('#bg .sc'), n = innerWidth < 700 ? 4 : 7
+      let s = '<div class="fl"><i></i></div>';
+      for (let i = 0; i < n; i++) {
+        const z = 40 + Math.random() * 70 | 0;
+        s += `<div class="cw" style="--w:${['#ffc94a', '#ff7a7a', '#ffb38a', '#f6d7a7'][i % 4]};left:${Math.random() * 88 | 0}%;top:${8 + Math.random() * 62 | 0}%;--s:${z}px;animation-duration:${6 + Math.random() * 6 | 0}s"><div class="cb" style="animation-duration:${16 + Math.random() * 18 | 0}s">${[-3, -2, -1, 0, 1, 2].map(k => `<b style="transform:translateZ(${k * z / 9}px) rotate(${k % 2 ? 45 : 0}deg)"></b>`).join('')}</div></div>`;
+      }
+      sc.innerHTML = s;
+      if (matchMedia('(pointer:fine)').matches) { let q = 0; addEventListener('mousemove', e => { if (q || T_dlm()) return; q = requestAnimationFrame(() => { q = 0; sc.style.transform = `rotateY(${(e.clientX / innerWidth - .5) * 8}deg) rotateX(${(.5 - e.clientY / innerHeight) * 6}deg)`; }); }); }
+    })();
+    /* --- Nombor berguling: nilai dalam kotak ringkasan bergolek digit demi digit dari 0 apabila kelihatan --- */
+    (() => {
+      const SEL = '#main .ks b, #main .tile b, #main .bj b', diam = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (diam || !('IntersectionObserver' in window)) return;
+      const JALUR = '0123456789'.repeat(2).split('').map(c => '<i>' + c + '</i>').join(''); // satu pusingan penuh sebelum berhenti pada digit sebenar
+      const gulung = el => {
+        const t = el.textContent.trim();
+        if (!/\d/.test(t) || t.length > 22 || el.children.length) return;
+        let k = 0; const n = [...t].filter(c => /\d/.test(c)).length;
+        el.setAttribute('aria-label', t);
+        const w = el.parentElement.clientWidth; if (w && t.length * parseFloat(getComputedStyle(el).fontSize) * .62 > w) el.style.fontSize = Math.max(12, w / (t.length * .62)) + 'px'; // nilai panjang: kecilkan supaya muat satu baris
+        el.innerHTML = '<span class="gul" aria-hidden="true">' + [...t].map(c => /\d/.test(c)
+          ? `<span class="gud"><span style="--d:${c};--i:${n - 1 - k++}">${JALUR}</span></span>`
+          : `<span class="gux">${c === ' ' ? '&nbsp;' : esc(c)}</span>`).join('') + '</span>';
+        const g = el.firstChild; requestAnimationFrame(() => requestAnimationFrame(() => g.classList.add('go')));
+        setTimeout(() => { if (el.firstChild === g) { el.textContent = t; el.removeAttribute('aria-label'); } }, 1800 + n * 80); // kembali kepada teks biasa (boleh disalin/dicetak)
+      };
+      const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { io.unobserve(e.target); gulung(e.target); } }), { threshold: .4 });
+      let q = 0;
+      new MutationObserver(() => { if (q) return; q = requestAnimationFrame(() => { q = 0; document.querySelectorAll(SEL).forEach(el => { if (!el.dataset.gl) { el.dataset.gl = 1; io.observe(el); } }); }); })
+        .observe(document.getElementById('main'), { childList: true, subtree: true });
+    })();
+    /* --- Animasi bara emas & kelopak mawar terapung (log masuk & dashboard sahaja) --- */
+    (() => {
+      const c = document.createElement('canvas'); c.id = 'tek'; c.setAttribute('aria-hidden', 'true'); $('#bg').after(c);
+      const x = c.getContext('2d'), diam = matchMedia('(prefers-reduced-motion: reduce)').matches, W = ['#ffc94a', '#ff7a7a', '#f6a46b', '#c8324b'];
+      let P = [], w, h, lalu = 0;
+      const saiz = () => {
+        w = c.width = innerWidth; h = c.height = innerHeight;
+        P = Array.from({ length: Math.min(46, Math.round(w * h / 26000)) }, (_, i) => ({ x: Math.random() * w, y: Math.random() * h, v: .25 + Math.random() * .7, r: 2 + Math.random() * 4, f: Math.random() * 6.28, w: W[i % 4] }));
+      };
+      const lukis = t => {
+        if (!diam) requestAnimationFrame(lukis);
+        if (t - lalu < 33) return; lalu = t;
+        const masuk = T_dlm();
+        x.clearRect(0, 0, w, h);
+        if (document.hidden || document.getElementById('spl') || (masuk && !document.querySelector('#main .db'))) return;
+        P.forEach(a => {
+          if (!diam) { a.y -= a.v; a.f += .03; a.x += Math.sin(a.f) * .5; if (a.y < -10) { a.y = h + 10; a.x = Math.random() * w; } }
+          x.save(); x.translate(a.x, a.y); x.rotate(a.f); x.scale(1, .35 + Math.abs(Math.cos(a.f * 1.4)) * .65); // pusingan 3D
+          x.globalAlpha = masuk ? .35 : .75; x.fillStyle = a.w; x.beginPath(); x.moveTo(0, -a.r * 1.8); x.quadraticCurveTo(a.r * 1.3, 0, 0, a.r * 1.8); x.quadraticCurveTo(-a.r * 1.3, 0, 0, -a.r * 1.8); x.fill(); x.restore();
+        });
+        x.globalAlpha = 1;
+      };
+      saiz(); addEventListener('resize', saiz); requestAnimationFrame(lukis);
+    })();
+  </script>
+</body>
+</html>
